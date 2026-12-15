@@ -1504,6 +1504,13 @@
         DSP_TYPE: new Set(['DSPVCHTYPE']),
         DSP_DR: new Set(['DSPVCHDRAMT']),
         DSP_CR: new Set(['DSPVCHCRAMT']),
+        DBC_FIXED: new Set(['DBCFIXED']),
+        DBC_DATE: new Set(['DBCDATE']),
+        DBC_PARTY: new Set(['DBCPARTY']),
+        DBC_VNO: new Set(['DBCVCHNO']),
+        DBC_GROSS: new Set(['DBCGROSSAMT']),
+        DBC_AMT: new Set(['DBCAMOUNT']),
+        DBC_LED_AMT: new Set(['DBCLEDAMT']),
         BILL_FIXED: new Set(['BILLFIXED']),
         BILL_CL: new Set(['BILLCL']),
         BILL_DATE: new Set(['BILLDATE']),
@@ -1823,6 +1830,48 @@
                     });
                     pCnt++;
                   }
+                }
+              }
+            }
+
+            const dbcFixed = byLocal(doc, _LOCAL_SETS.DBC_FIXED);
+            const dbcDates = byLocal(doc, _LOCAL_SETS.DBC_DATE);
+            const dbcParties = byLocal(doc, _LOCAL_SETS.DBC_PARTY);
+            const dbcVnos = byLocal(doc, _LOCAL_SETS.DBC_VNO);
+            const dbcGross = byLocal(doc, _LOCAL_SETS.DBC_GROSS);
+            const dbcAmts = byLocal(doc, _LOCAL_SETS.DBC_AMT);
+            const dbcLedAmts = byLocal(doc, _LOCAL_SETS.DBC_LED_AMT);
+            const dbcCount = Math.max(dbcFixed.length, dbcDates.length, dbcParties.length);
+            if (sCnt + pCnt === 0 && dbcCount > 0) {
+              const dbcCap = Math.min(dbcCount, TP_CONFIG.MAX_ROWS);
+              for (let k = 0; k < dbcCap; k++) {
+                const blk = dbcFixed[k] || null;
+                const dateRaw = blk ? firstLocalText(blk, _LOCAL_SETS.DBC_DATE) : (dbcDates[k]?.textContent || '');
+                const partyRaw = blk ? firstLocalText(blk, _LOCAL_SETS.DBC_PARTY) : (dbcParties[k]?.textContent || '');
+                const vNoRaw = blk ? firstLocalText(blk, _LOCAL_SETS.DBC_VNO) : (dbcVnos[k]?.textContent || '');
+                const amtRaw = blk
+                  ? (firstLocalText(blk, _LOCAL_SETS.DBC_GROSS) || firstLocalText(blk, _LOCAL_SETS.DBC_AMT) || firstLocalText(blk, _LOCAL_SETS.DBC_LED_AMT))
+                  : (dbcGross[k]?.textContent || dbcAmts[k]?.textContent || dbcLedAmts[k]?.textContent || '0');
+                const date = parseDateAny(dateRaw, true);
+                const party = safeText(partyRaw, 120).toUpperCase();
+                const vNo = safeText(vNoRaw, 48);
+                const amt = parseQtyNum(amtRaw);
+                if (!party || amt <= 0) continue;
+                const item = 'GENERAL COMMODITY';
+                if (defaultIsPurchase) {
+                  res.purchases.push({
+                    date, voucherNo: vNo, billType: 'BILL', supplier: party, item,
+                    totalQty: 1, rate: amt, baseCost: amt, billAmount: amt,
+                    majuri: 0, totalCost: amt, brokeragePct: defaultBrokForItem(item, 1)
+                  });
+                  pCnt++;
+                } else {
+                  res.sales.push({
+                    date, voucherNo: vNo, billType: 'BILL', customer: party, item,
+                    qty: 1, saleRate: amt, baseSaleValue: amt, billAmount: amt,
+                    majuri: 0, saleValue: amt, brokeragePct: defaultBrokForItem(item, 1)
+                  });
+                  sCnt++;
                 }
               }
             }
