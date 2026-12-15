@@ -89,29 +89,6 @@
       border-radius: inherit;
       pointer-events: none;
       opacity: 0;
-      background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 245, 160, 0.28), rgba(0, 217, 245, 0.20) 40%, rgba(255, 214, 10, 0.15) 65%, transparent 78%);
-      transition: opacity 200ms ease;
-      z-index: 0;
-    }
-    .tp-hero-emerald::before {
-      background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 245, 160, 0.42), rgba(0, 217, 245, 0.28) 45%, rgba(255, 214, 10, 0.20) 68%, transparent 78%);
-    }
-    .tp-card {
-      position: relative;
-      background: linear-gradient(145deg, #FFFFFF 0%, #FAF8F2 48%, #EEF6F2 100%);
-      background-size: 180% 180%;
-      animation: tpGradientFlow 16s ease infinite;
-      border-color: #DFDCD2;
-      box-shadow: 0 4px 18px -8px rgba(16, 38, 32, 0.08), 0 1px 2px rgba(20, 21, 20, 0.04);
-      transition: border-color 180ms ease, box-shadow 200ms ease;
-    }
-    .tp-card::before, .tp-kpi-tile::before, .tp-hero-emerald::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      opacity: 0;
       background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(17, 109, 81, 0.14), rgba(245, 158, 11, 0.09) 45%, transparent 75%);
       transition: opacity 240ms ease;
       z-index: 0;
@@ -247,59 +224,6 @@
       animation: tpAuthHueCycle 10s linear infinite;
       opacity: var(--lop, 0.35);
       transition: opacity 550ms ease;
-    }
-    @keyframes tpAuthOrbDriftA {
-      0%, 100% { transform: translate3d(-8%, -6%, 0) scale(1); }
-      33% { transform: translate3d(14%, 8%, 0) scale(1.18); }
-      66% { transform: translate3d(-4%, 14%, 0) scale(0.92); }
-    }
-    @keyframes tpAuthOrbDriftB {
-      0%, 100% { transform: translate3d(10%, 10%, 0) scale(1.05); }
-      40% { transform: translate3d(-14%, -8%, 0) scale(0.9); }
-      75% { transform: translate3d(6%, -12%, 0) scale(1.16); }
-    }
-    .tp-auth-stage {
-      position: relative;
-      overflow: hidden;
-      background: #08070D;
-      color: #F4F4F6;
-    }
-    .tp-auth-spectrum {
-      position: absolute;
-      inset: -25%;
-      pointer-events: none;
-      animation: tpAuthHueCycle 16s linear infinite;
-      opacity: 0.94;
-    }
-    .tp-auth-orb-a {
-      position: absolute;
-      width: 58vmax;
-      height: 58vmax;
-      top: -12%;
-      left: -10%;
-      border-radius: 9999px;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.36) 0%, rgba(99, 102, 241, 0.26) 42%, transparent 72%);
-      filter: blur(48px);
-      animation: tpAuthOrbDriftA 14s ease-in-out infinite;
-    }
-    .tp-auth-orb-b {
-      position: absolute;
-      width: 62vmax;
-      height: 62vmax;
-      bottom: -18%;
-      right: -12%;
-      border-radius: 9999px;
-      background: radial-gradient(circle, rgba(236, 72, 153, 0.32) 0%, rgba(245, 158, 11, 0.24) 44%, rgba(6, 182, 212, 0.20) 64%, transparent 76%);
-      filter: blur(52px);
-      animation: tpAuthOrbDriftB 17s ease-in-out infinite;
-    }
-    .tp-auth-pointer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(500px circle at var(--lx, 50%) var(--ly, 42%), rgba(16, 217, 142, 0.32), rgba(139, 92, 246, 0.24) 36%, rgba(249, 115, 22, 0.16) 60%, transparent 78%);
-      opacity: var(--lop, 0);
-      transition: opacity 650ms ease;
     }
     .tp-auth-field {
       position: relative;
@@ -1483,40 +1407,27 @@
         return out;
       }
 
-      const _LOCAL_SETS = {
-        VOUCHER: new Set(['VOUCHER']),
-        DATE: new Set(['DATE', 'EFFECTIVEDATE', 'VOUCHERDATE']),
-        VTYPE: new Set(['VOUCHERTYPENAME', 'VOUCHERTYPE', 'VCHTYPE']),
-        PARTY: new Set(['PARTYLEDGERNAME', 'PARTYNAME', 'BASICBUYERNAME', 'CONSIGNEEMAILINGNAME']),
-        LEDGER_NAME: new Set(['LEDGERNAME']),
-        VNO: new Set(['VOUCHERNUMBER', 'REFERENCE', 'VCHNO']),
-        ITEM: new Set(['STOCKITEMNAME', 'ITEMNAME', 'NAME']),
-        QTY: new Set(['ACTUALQTY', 'BILLEDQTY', 'QTY']),
-        RATE: new Set(['RATE']),
-        AMOUNT: new Set(['AMOUNT']),
-        IS_PARTY: new Set(['ISPARTYLEDGER']),
-        IS_CANCELLED: new Set(['ISCANCELLED']),
-        IS_OPTIONAL: new Set(['ISOPTIONAL']),
-        INV_LIST: new Set(['ALLINVENTORYENTRIES.LIST', 'INVENTORYENTRIES.LIST', 'INVENTORYALLOCATIONS.LIST', 'BATCHALLOCATIONS.LIST']),
-        LEDGER_LIST: new Set(['ALLLEDGERENTRIES.LIST', 'LEDGERENTRIES.LIST']),
-        DSP_DATE: new Set(['DSPVCHDATE']),
-        DSP_PARTY: new Set(['DSPVCHLEDACCOUNT']),
-        DSP_TYPE: new Set(['DSPVCHTYPE']),
-        DSP_DR: new Set(['DSPVCHDRAMT']),
-        DSP_CR: new Set(['DSPVCHCRAMT']),
-        DBC_FIXED: new Set(['DBCFIXED']),
-        DBC_DATE: new Set(['DBCDATE']),
-        DBC_PARTY: new Set(['DBCPARTY']),
-        DBC_VNO: new Set(['DBCVCHNO']),
-        DBC_GROSS: new Set(['DBCGROSSAMT']),
-        DBC_AMT: new Set(['DBCAMOUNT']),
-        DBC_LED_AMT: new Set(['DBCLEDAMT']),
-        BILL_FIXED: new Set(['BILLFIXED']),
-        BILL_CL: new Set(['BILLCL']),
-        BILL_DATE: new Set(['BILLDATE']),
-        BILL_REF: new Set(['BILLREF']),
-        BILL_PARTY: new Set(['BILLPARTY'])
-      };
+      // Smart structural helpers: infer roles dynamically from XML node shape & text patterns
+      function classifySubLineText(rawText) {
+        const clean = safeText(rawText, 140);
+        const upper = clean.toUpperCase();
+        if (!upper) return { kind: 'EMPTY', text: '' };
+        if (/^\(?\s*CANCELLED\s*\)?$/i.test(upper)) return { kind: 'CANCELLED', text: upper };
+        const qtyMatch = upper.match(/^(\d+(?:\.\d+)?)\s*(?:BAGS?|BOX|BOXES|JOTA|PETI|KG|KGS|GM|GMS|QUINTAL|QTL|TON|PCS|PKT|PACK|MEDJOUL|AJWA|MASHROOK)\b/i);
+        if (qtyMatch) return { kind: 'QTY', qty: parseFloat(qtyMatch[1]) || 0, text: clean };
+        const isWeightOrNote =
+          /^(?:GROSS|NET|TARE|BALANCE|LESS|ADD|TOTAL|SUBTOTAL)\b/i.test(upper) ||
+          /\b(?:GROSS\s*WT|NET\s*WT|TARE\s*WT|KGS?|KG)\b/i.test(upper) ||
+          /\b(?:MARK|LOT)\b/i.test(upper) ||
+          /\b(?:INDUSTRIAL|CONSUMPTION|HUMAN|RETAIL|PROCESS(?:ING|ORS|ERS)?|POOJA|INEDIBLE|VACUUM|PACKS?|EACH)\b/i.test(upper) ||
+          /^\d+(?:\.\d+)?\s*(?:,\s*\d+(?:\.\d+)?)+$/.test(upper);
+        if (isWeightOrNote) return { kind: 'NOTE', text: clean };
+        // Purely alphabetic/title-cased short label without numbers or weight words is typically a commodity/item name
+        if (/^[A-Za-z][A-Za-z\s()\-/&.]{1,45}$/.test(clean) && !/\b(?:MARK|LOT|CANCELLED)\b/i.test(clean)) {
+          return { kind: 'ITEM', text: upper };
+        }
+        return { kind: 'OTHER', text: clean };
+      }
 
       async function parseUploadedFiles(files, onProgress) {
         const res = { sales: [], purchases: [], bankEntries: [], expenses: [], outstanding: [], masters: null, filesRead: 0, fileSummaries: [] };
@@ -1605,7 +1516,7 @@
             continue;
           }
 
-          const looksXml = text.trimStart().startsWith('<') || text.includes('<VOUCHER') || text.includes('<ENVELOPE') || text.includes('<DSPVCHDATE') || text.includes('<TALLYMESSAGE');
+          const looksXml = text.trimStart().startsWith('<') || /<[A-Za-z_][A-Za-z0-9._:-]*[\s>]/.test(text);
           if (looksXml) {
             const cleanedXml = text
               .replace(/[\u0001-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
@@ -1620,48 +1531,52 @@
               tpDebugStore.push('PARSE_XML_ERR', f.name, detail);
               continue;
             }
+
             const fnameUpper = f.name.toUpperCase();
             const defaultIsPurchase = fnameUpper.includes('PURCH') || fnameUpper.includes('BUY') || fnameUpper.includes('INWARD');
             const defaultIsSale = fnameUpper.includes('SALE') || fnameUpper.includes('SELL') || fnameUpper.includes('OUTWARD');
             let sCnt = 0, pCnt = 0, bCnt = 0, osCnt = 0;
 
             const allEls = Array.from(doc.getElementsByTagName('*'));
-            const byLocal = (root, set) => {
+            const tagNameOf = (el) => (el.localName || el.nodeName || '').toUpperCase();
+            const findByMatcher = (root, pred) => {
               const list = root.getElementsByTagName('*');
               const out = [];
               for (let idx = 0; idx < list.length; idx++) {
-                const el = list[idx];
-                if (set.has((el.localName || el.nodeName || '').toUpperCase())) out.push(el);
+                if (pred(tagNameOf(list[idx]), list[idx])) out.push(list[idx]);
               }
               return out;
             };
-            const firstLocalText = (root, set) => {
+            const firstTextByMatcher = (root, pred) => {
               const list = root.getElementsByTagName('*');
               for (let idx = 0; idx < list.length; idx++) {
-                const el = list[idx];
-                if (set.has((el.localName || el.nodeName || '').toUpperCase())) {
-                  const t = el.textContent?.trim();
+                if (pred(tagNameOf(list[idx]), list[idx])) {
+                  const t = list[idx].textContent?.trim();
                   if (t) return t;
                 }
               }
               return '';
             };
 
-            const vouchers = byLocal(doc, _LOCAL_SETS.VOUCHER).slice(0, TP_CONFIG.MAX_ROWS);
+            // 1. Standard Tally Vouchers (<VOUCHER> or any container having date + amount/ledger/inventory children)
+            const vouchers = findByMatcher(doc, (t, el) =>
+              t === 'VOUCHER' || (el.children && el.children.length >= 2 && /VCH|VOUCHER|BILL|INVOICE|ENTRY/.test(t) && !t.endsWith('LIST'))
+            ).slice(0, TP_CONFIG.MAX_ROWS);
+
             vouchers.forEach((v) => {
-              const vType = (firstLocalText(v, _LOCAL_SETS.VTYPE) || v.getAttribute('VCHTYPE') || '').toUpperCase();
-              const isCancelled = firstLocalText(v, _LOCAL_SETS.IS_CANCELLED).toUpperCase() === 'YES' || firstLocalText(v, _LOCAL_SETS.IS_OPTIONAL).toUpperCase() === 'YES';
+              const vType = (firstTextByMatcher(v, (t) => t.includes('VCHTYPE') || t.includes('VOUCHERTYPE')) || v.getAttribute('VCHTYPE') || '').toUpperCase();
+              const isCancelled = firstTextByMatcher(v, (t) => t === 'ISCANCELLED' || t === 'ISOPTIONAL').toUpperCase() === 'YES';
               if (isCancelled) return;
-              const date = parseDateAny(firstLocalText(v, _LOCAL_SETS.DATE), true);
-              const vNo = safeText(firstLocalText(v, _LOCAL_SETS.VNO), 48);
+              const date = parseDateAny(firstTextByMatcher(v, (t) => t.includes('DATE')), true);
+              const vNo = safeText(firstTextByMatcher(v, (t) => t.includes('VCHNO') || t.includes('VOUCHERNUMBER') || t.includes('BILLNO') || t === 'REFERENCE'), 48);
 
-              const invNodes = byLocal(v, _LOCAL_SETS.INV_LIST);
-              const ledgerNodes = byLocal(v, _LOCAL_SETS.LEDGER_LIST);
+              const invNodes = findByMatcher(v, (t) => t.includes('INVENTORY') || t.includes('BATCHALLOCATION'));
+              const ledgerNodes = findByMatcher(v, (t) => t.includes('LEDGERENTRIES'));
 
-              let party = safeText(firstLocalText(v, _LOCAL_SETS.PARTY), 120).toUpperCase();
+              let party = safeText(firstTextByMatcher(v, (t) => t.includes('PARTY') || t.includes('BUYER') || t.includes('CONSIGNEE')), 120).toUpperCase();
               if (!party && ledgerNodes.length > 0) {
-                const partyLedger = ledgerNodes.find((le) => firstLocalText(le, _LOCAL_SETS.IS_PARTY).toUpperCase() === 'YES') || ledgerNodes[0];
-                party = safeText(firstLocalText(partyLedger, _LOCAL_SETS.LEDGER_NAME), 120).toUpperCase();
+                const partyLedger = ledgerNodes.find((le) => firstTextByMatcher(le, (t) => t === 'ISPARTYLEDGER').toUpperCase() === 'YES') || ledgerNodes[0];
+                party = safeText(firstTextByMatcher(partyLedger, (t) => t === 'LEDGERNAME' || t.includes('NAME')), 120).toUpperCase();
               }
 
               const isPurchaseVch = vType.includes('PURCH') || vType.includes('DEBIT NOTE') || (!vType && defaultIsPurchase);
@@ -1670,10 +1585,10 @@
               if (invNodes.length > 0) {
                 const seenInv = new Set();
                 invNodes.forEach((inv) => {
-                  const item = safeText(firstLocalText(inv, _LOCAL_SETS.ITEM), 120).toUpperCase();
-                  const qty = parseQtyNum(firstLocalText(inv, _LOCAL_SETS.QTY));
-                  const amt = parseQtyNum(firstLocalText(inv, _LOCAL_SETS.AMOUNT));
-                  let rate = parseRateNum(firstLocalText(inv, _LOCAL_SETS.RATE));
+                  const item = safeText(firstTextByMatcher(inv, (t) => t.includes('ITEM') || t === 'NAME'), 120).toUpperCase();
+                  const qty = parseQtyNum(firstTextByMatcher(inv, (t) => t.includes('QTY') || t.includes('QUANTITY')));
+                  const amt = parseQtyNum(firstTextByMatcher(inv, (t) => t === 'AMOUNT' || t.endsWith('AMOUNT')));
+                  let rate = parseRateNum(firstTextByMatcher(inv, (t) => t.includes('RATE')));
                   if (rate <= 0 && qty > 0 && amt > 0) rate = r2(amt / qty);
                   const lineAmt = amt > 0 ? amt : r2(qty * rate);
                   const sig = `${item}|${qty}|${rate}|${lineAmt}`;
@@ -1700,8 +1615,8 @@
                 let totalAmt = 0;
                 let sourceBank = 'BANK';
                 ledgerNodes.forEach((le) => {
-                  const lName = safeText(firstLocalText(le, _LOCAL_SETS.LEDGER_NAME), 120).toUpperCase();
-                  const lAmt = parseQtyNum(firstLocalText(le, _LOCAL_SETS.AMOUNT));
+                  const lName = safeText(firstTextByMatcher(le, (t) => t === 'LEDGERNAME' || t.includes('NAME')), 120).toUpperCase();
+                  const lAmt = parseQtyNum(firstTextByMatcher(le, (t) => t === 'AMOUNT' || t.endsWith('AMOUNT')));
                   if (lName && lName !== party && lAmt > 0) {
                     sourceBank = lName;
                     totalAmt = Math.max(totalAmt, lAmt);
@@ -1723,10 +1638,10 @@
                 let vchAmt = 0;
                 let itemLedger = 'GENERAL COMMODITY';
                 ledgerNodes.forEach((le) => {
-                  const lName = safeText(firstLocalText(le, _LOCAL_SETS.LEDGER_NAME), 120).toUpperCase();
-                  const lAmt = parseQtyNum(firstLocalText(le, _LOCAL_SETS.AMOUNT));
+                  const lName = safeText(firstTextByMatcher(le, (t) => t === 'LEDGERNAME' || t.includes('NAME')), 120).toUpperCase();
+                  const lAmt = parseQtyNum(firstTextByMatcher(le, (t) => t === 'AMOUNT' || t.endsWith('AMOUNT')));
                   if (lAmt > 0) vchAmt = Math.max(vchAmt, lAmt);
-                  if (lName && lName !== party && !lName.includes('GST') && !lName.includes('CGST') && !lName.includes('SGST') && !lName.includes('IGST')) {
+                  if (lName && lName !== party && !/\b(?:GST|CGST|SGST|IGST|ROUND)\b/.test(lName)) {
                     itemLedger = lName;
                   }
                 });
@@ -1750,11 +1665,12 @@
               }
             });
 
-            const dspDates = byLocal(doc, _LOCAL_SETS.DSP_DATE);
-            const dspParties = byLocal(doc, _LOCAL_SETS.DSP_PARTY);
-            const dspTypes = byLocal(doc, _LOCAL_SETS.DSP_TYPE);
-            const dspDr = byLocal(doc, _LOCAL_SETS.DSP_DR);
-            const dspCr = byLocal(doc, _LOCAL_SETS.DSP_CR);
+            // 2. Display Voucher Lists (<DSPVCHDATE> / <DSPVCHLEDACCOUNT> / <DSPVCHDRAMT> / <DSPVCHCRAMT>)
+            const dspDates = findByMatcher(doc, (t) => t.endsWith('VCHDATE'));
+            const dspParties = findByMatcher(doc, (t) => t.endsWith('VCHLEDACCOUNT') || t.endsWith('PARTY'));
+            const dspTypes = findByMatcher(doc, (t) => t.endsWith('VCHTYPE'));
+            const dspDr = findByMatcher(doc, (t) => t.endsWith('VCHDRAMT') || t.endsWith('DRAMT'));
+            const dspCr = findByMatcher(doc, (t) => t.endsWith('VCHCRAMT') || t.endsWith('CRAMT'));
             if (vouchers.length === 0 && dspDates.length > 0) {
               const dspCap = Math.min(dspDates.length, TP_CONFIG.MAX_ROWS);
               for (let k = 0; k < dspCap; k++) {
@@ -1792,97 +1708,144 @@
               }
             }
 
-            const dspAccNames = byLocal(doc, new Set(['DSPACCNAME']));
-            const dspStkInfos = byLocal(doc, new Set(['DSPSTKINFO']));
+            // 3. Stock Summary / Stock Item Inward & Outward pairs
+            const dspAccNames = findByMatcher(doc, (t) => t === 'DSPACCNAME' || t.endsWith('ACCNAME'));
+            const dspStkInfos = findByMatcher(doc, (t) => t === 'DSPSTKINFO' || t.endsWith('STKINFO'));
             if (sCnt + pCnt === 0 && dspAccNames.length > 0 && dspStkInfos.length > 0) {
               const pairCap = Math.min(dspAccNames.length, dspStkInfos.length, TP_CONFIG.MAX_ROWS);
               for (let k = 0; k < pairCap; k++) {
-                const item = safeText(firstLocalText(dspAccNames[k], new Set(['DSPDISPNAME'])), 120).toUpperCase();
+                const item = safeText(firstTextByMatcher(dspAccNames[k], (t) => t.includes('DISPNAME') || t.includes('NAME')), 120).toUpperCase();
                 const stkInfo = dspStkInfos[k];
-                const outNode = byLocal(stkInfo, new Set(['DSPSTKOUT']))[0];
-                const inNode = byLocal(stkInfo, new Set(['DSPSTKIN']))[0];
-                if (item && outNode) {
-                  const qty = parseQtyNum(firstLocalText(outNode, new Set(['DSPQTY', 'DSPCLQTY'])));
-                  const amt = parseQtyNum(firstLocalText(outNode, new Set(['DSPAMTA', 'DSPCLAMTA'])));
-                  let rate = parseRateNum(firstLocalText(outNode, new Set(['DSPRATE', 'DSPCLRATE'])));
+                const outNode = findByMatcher(stkInfo, (t) => t.includes('STKOUT'))[0];
+                const inNode = findByMatcher(stkInfo, (t) => t.includes('STKIN'))[0];
+                for (const [node, dir] of [[outNode, 'OUT'], [inNode, 'IN']]) {
+                  if (!item || !node) continue;
+                  const qty = parseQtyNum(firstTextByMatcher(node, (t) => t.includes('QTY')));
+                  const amt = parseQtyNum(firstTextByMatcher(node, (t) => t.includes('AMT')));
+                  let rate = parseRateNum(firstTextByMatcher(node, (t) => t.includes('RATE')));
                   if (rate <= 0 && qty > 0 && amt > 0) rate = r2(amt / qty);
                   const lineAmt = amt > 0 ? amt : r2(qty * rate);
                   if (qty > 0 && lineAmt > 0) {
+                    if (dir === 'OUT') {
+                      res.sales.push({
+                        date: todayISO(), voucherNo: '', billType: 'BILL', customer: 'TALLY STOCK OUTWARD', item,
+                        qty, saleRate: rate, baseSaleValue: lineAmt, billAmount: lineAmt,
+                        majuri: 0, saleValue: lineAmt, brokeragePct: defaultBrokForItem(item, 1)
+                      });
+                      sCnt++;
+                    } else {
+                      res.purchases.push({
+                        date: todayISO(), voucherNo: '', billType: 'BILL', supplier: 'TALLY STOCK INWARD', item,
+                        totalQty: qty, rate, baseCost: lineAmt, billAmount: lineAmt,
+                        majuri: 0, totalCost: lineAmt, brokeragePct: defaultBrokForItem(item, 1)
+                      });
+                      pCnt++;
+                    }
+                  }
+                }
+              }
+            }
+
+            // 4. Smart DayBook flat-stream parser (handles any DBC* / voucher-row sibling stream dynamically)
+            const dbcFixed = findByMatcher(doc, (t) => t.endsWith('FIXED') && t.startsWith('DBC'));
+            if (sCnt + pCnt === 0 && dbcFixed.length > 0) {
+              let curDeal = null;
+              const flushDeal = () => {
+                if (!curDeal || !curDeal.party || curDeal.cancelled) { curDeal = null; return; }
+                const fallbackAmt = curDeal.headerAmt > 0 ? curDeal.headerAmt : Math.abs(curDeal.grossAmt || curDeal.ledAmt || 0);
+                if (fallbackAmt <= 0) { curDeal = null; return; }
+                const items = curDeal.items.length > 0 ? curDeal.items : [{ name: 'GENERAL COMMODITY', amt: fallbackAmt, qty: 0 }];
+                items.forEach((it) => {
+                  const lineAmt = it.amt > 0 ? it.amt : (items.length === 1 ? fallbackAmt : r2(fallbackAmt / items.length));
+                  if (lineAmt <= 0) return;
+                  const qty = it.qty > 0 ? it.qty : 1;
+                  const rate = r2(lineAmt / qty);
+                  if (defaultIsPurchase) {
+                    res.purchases.push({
+                      date: curDeal.date, voucherNo: curDeal.voucherNo, billType: 'BILL',
+                      supplier: curDeal.party, item: it.name, totalQty: qty, rate,
+                      baseCost: lineAmt, billAmount: lineAmt, majuri: 0, totalCost: lineAmt,
+                      brokeragePct: defaultBrokForItem(it.name, 1)
+                    });
+                    pCnt++;
+                  } else {
                     res.sales.push({
-                      date: todayISO(), voucherNo: '', billType: 'BILL', customer: 'TALLY STOCK OUTWARD', item,
+                      date: curDeal.date, voucherNo: curDeal.voucherNo, billType: 'BILL',
+                      customer: curDeal.party, lotName: curDeal.lotNote, item: it.name,
                       qty, saleRate: rate, baseSaleValue: lineAmt, billAmount: lineAmt,
-                      majuri: 0, saleValue: lineAmt, brokeragePct: defaultBrokForItem(item, 1)
+                      majuri: 0, saleValue: lineAmt, brokeragePct: defaultBrokForItem(it.name, 1)
                     });
                     sCnt++;
                   }
+                });
+                curDeal = null;
+              };
+
+              const dbcCap = Math.min(dbcFixed.length, TP_CONFIG.MAX_ROWS);
+              for (let k = 0; k < dbcCap; k++) {
+                const blk = dbcFixed[k];
+                const dRaw = firstTextByMatcher(blk, (t) => t.endsWith('DATE'));
+                const pRaw = safeText(firstTextByMatcher(blk, (t) => t.endsWith('PARTY') || t.endsWith('LEDGER') || t.endsWith('NAME')), 140);
+
+                let vNo = '';
+                let amtVal = 0;
+                let grossVal = 0;
+                let ledVal = 0;
+                let sib = blk.nextElementSibling;
+                while (sib && !(tagNameOf(sib).endsWith('FIXED') && tagNameOf(sib).startsWith('DBC'))) {
+                  const tag = tagNameOf(sib);
+                  const txt = (sib.textContent || '').trim();
+                  if (txt) {
+                    if (tag.includes('VCHNO') || tag.includes('BILLNO') || tag.includes('REF')) vNo = safeText(txt, 48);
+                    else if (tag.includes('GROSS')) grossVal = parseFloat(txt.replace(/,/g, '')) || 0;
+                    else if (tag.includes('LEDAMT')) ledVal = parseFloat(txt.replace(/,/g, '')) || 0;
+                    else if (tag.includes('AMT') || tag.includes('AMOUNT')) amtVal = parseQtyNum(txt);
+                  }
+                  sib = sib.nextElementSibling;
                 }
-                if (item && inNode) {
-                  const qty = parseQtyNum(firstLocalText(inNode, new Set(['DSPQTY', 'DSPCLQTY'])));
-                  const amt = parseQtyNum(firstLocalText(inNode, new Set(['DSPAMTA', 'DSPCLAMTA'])));
-                  let rate = parseRateNum(firstLocalText(inNode, new Set(['DSPRATE', 'DSPCLRATE'])));
-                  if (rate <= 0 && qty > 0 && amt > 0) rate = r2(amt / qty);
-                  const lineAmt = amt > 0 ? amt : r2(qty * rate);
-                  if (qty > 0 && lineAmt > 0) {
-                    res.purchases.push({
-                      date: todayISO(), voucherNo: '', billType: 'BILL', supplier: 'TALLY STOCK INWARD', item,
-                      totalQty: qty, rate, baseCost: lineAmt, billAmount: lineAmt,
-                      majuri: 0, totalCost: lineAmt, brokeragePct: defaultBrokForItem(item, 1)
-                    });
-                    pCnt++;
+
+                if (dRaw) {
+                  flushDeal();
+                  const info = classifySubLineText(pRaw);
+                  const isCancel = info.kind === 'CANCELLED';
+                  curDeal = {
+                    date: parseDateAny(dRaw, true),
+                    party: isCancel ? '' : pRaw.toUpperCase(),
+                    voucherNo: vNo,
+                    headerAmt: amtVal,
+                    grossAmt: grossVal,
+                    ledAmt: ledVal,
+                    cancelled: isCancel,
+                    items: [],
+                    lotNote: ''
+                  };
+                } else if (curDeal && !curDeal.cancelled && pRaw) {
+                  const info = classifySubLineText(pRaw);
+                  if (info.kind === 'ITEM') {
+                    const existingIdx = curDeal.items.findIndex((it) => it.name === info.text && it.amt === 0 && amtVal > 0);
+                    if (existingIdx !== -1) curDeal.items[existingIdx].amt = amtVal;
+                    else curDeal.items.push({ name: info.text, amt: amtVal, qty: 0 });
+                  } else if (info.kind === 'QTY') {
+                    const targetItem = curDeal.items[curDeal.items.length - 1];
+                    if (targetItem && targetItem.qty === 0 && info.qty > 0) targetItem.qty = info.qty;
+                  } else if (info.kind === 'OTHER' && curDeal.items.length === 0 && info.text.length <= 40) {
+                    curDeal.items.push({ name: info.text.toUpperCase(), amt: amtVal, qty: 0 });
+                  } else if ((info.kind === 'NOTE' || info.kind === 'OTHER') && !curDeal.lotNote && info.text.length <= 28) {
+                    curDeal.lotNote = info.text.toUpperCase();
                   }
                 }
               }
+              flushDeal();
             }
 
-            const dbcFixed = byLocal(doc, _LOCAL_SETS.DBC_FIXED);
-            const dbcDates = byLocal(doc, _LOCAL_SETS.DBC_DATE);
-            const dbcParties = byLocal(doc, _LOCAL_SETS.DBC_PARTY);
-            const dbcVnos = byLocal(doc, _LOCAL_SETS.DBC_VNO);
-            const dbcGross = byLocal(doc, _LOCAL_SETS.DBC_GROSS);
-            const dbcAmts = byLocal(doc, _LOCAL_SETS.DBC_AMT);
-            const dbcLedAmts = byLocal(doc, _LOCAL_SETS.DBC_LED_AMT);
-            const dbcCount = Math.max(dbcFixed.length, dbcDates.length, dbcParties.length);
-            if (sCnt + pCnt === 0 && dbcCount > 0) {
-              const dbcCap = Math.min(dbcCount, TP_CONFIG.MAX_ROWS);
-              for (let k = 0; k < dbcCap; k++) {
-                const blk = dbcFixed[k] || null;
-                const dateRaw = blk ? firstLocalText(blk, _LOCAL_SETS.DBC_DATE) : (dbcDates[k]?.textContent || '');
-                const partyRaw = blk ? firstLocalText(blk, _LOCAL_SETS.DBC_PARTY) : (dbcParties[k]?.textContent || '');
-                const vNoRaw = blk ? firstLocalText(blk, _LOCAL_SETS.DBC_VNO) : (dbcVnos[k]?.textContent || '');
-                const amtRaw = blk
-                  ? (firstLocalText(blk, _LOCAL_SETS.DBC_GROSS) || firstLocalText(blk, _LOCAL_SETS.DBC_AMT) || firstLocalText(blk, _LOCAL_SETS.DBC_LED_AMT))
-                  : (dbcGross[k]?.textContent || dbcAmts[k]?.textContent || dbcLedAmts[k]?.textContent || '0');
-                const date = parseDateAny(dateRaw, true);
-                const party = safeText(partyRaw, 120).toUpperCase();
-                const vNo = safeText(vNoRaw, 48);
-                const amt = parseQtyNum(amtRaw);
-                if (!party || amt <= 0) continue;
-                const item = 'GENERAL COMMODITY';
-                if (defaultIsPurchase) {
-                  res.purchases.push({
-                    date, voucherNo: vNo, billType: 'BILL', supplier: party, item,
-                    totalQty: 1, rate: amt, baseCost: amt, billAmount: amt,
-                    majuri: 0, totalCost: amt, brokeragePct: defaultBrokForItem(item, 1)
-                  });
-                  pCnt++;
-                } else {
-                  res.sales.push({
-                    date, voucherNo: vNo, billType: 'BILL', customer: party, item,
-                    qty: 1, saleRate: amt, baseSaleValue: amt, billAmount: amt,
-                    majuri: 0, saleValue: amt, brokeragePct: defaultBrokForItem(item, 1)
-                  });
-                  sCnt++;
-                }
-              }
-            }
-
-            const billFixed = byLocal(doc, _LOCAL_SETS.BILL_FIXED).slice(0, TP_CONFIG.MAX_ROWS);
-            const billCl = byLocal(doc, _LOCAL_SETS.BILL_CL);
+            // 5. Tally Bill Outstanding (<BILLFIXED> + <BILLCL>)
+            const billFixed = findByMatcher(doc, (t) => t === 'BILLFIXED').slice(0, TP_CONFIG.MAX_ROWS);
+            const billCl = findByMatcher(doc, (t) => t === 'BILLCL');
             if (billFixed.length > 0) {
               billFixed.forEach((bf, idx) => {
-                const bDate = parseDateAny(firstLocalText(bf, _LOCAL_SETS.BILL_DATE), true);
-                const bRef = safeText(firstLocalText(bf, _LOCAL_SETS.BILL_REF), 48);
-                const bParty = safeText(firstLocalText(bf, _LOCAL_SETS.BILL_PARTY), 120).toUpperCase();
+                const bDate = parseDateAny(firstTextByMatcher(bf, (t) => t.includes('DATE')), true);
+                const bRef = safeText(firstTextByMatcher(bf, (t) => t.includes('REF') || t.includes('NO')), 48);
+                const bParty = safeText(firstTextByMatcher(bf, (t) => t.includes('PARTY') || t.includes('LEDGER') || t.includes('NAME')), 120).toUpperCase();
                 const rawCl = billCl[idx]?.textContent || '0';
                 const numCl = parseFloat(rawCl.replace(/,/g, '')) || 0;
                 const amt = Math.abs(numCl);
@@ -1905,7 +1868,7 @@
             if (bCnt) parts.push(`${bCnt} receipts/payments`);
             if (osCnt) parts.push(`${osCnt} O/S bills`);
             if (parts.length === 0) {
-              const sampleTags = [...new Set(allEls.slice(0, 60).map((el) => (el.localName || el.nodeName || '').toUpperCase()))].slice(0, 12).join(', ');
+              const sampleTags = [...new Set(allEls.slice(0, 60).map((el) => tagNameOf(el)))].slice(0, 12).join(', ');
               res.fileSummaries.push(`${f.name}: 0 matched (tags: ${sampleTags || 'none'})`);
             } else {
               res.fileSummaries.push(`${f.name}: ${parts.join(', ')}`);
@@ -5444,8 +5407,8 @@
 
         const exportEncryptedVault = async () => {
           const pass = vaultExportPass.trim();
-          if (pass.length < 6) {
-            showToast('Enter a passphrase (min 6 chars) to encrypt .tpvault', 'error');
+          if (pass.length < 4) {
+            showToast('Enter a passphrase or PIN (min 4 chars) to encrypt .tpvault', 'error');
             return;
           }
           try {
