@@ -4,11 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="referrer" content="no-referrer" />
-<title>TradePulse ERP — Mandi & CB Ledger</title>
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'" />
+<title>MIRA TUTORIALS</title>
 <!-- NOTE: For production or competition submission, bundle React, ReactDOM, and Tailwind locally via Vite/esbuild instead of loading from external CDNs. -->
 <script src="https://cdn.tailwindcss.com"></script>
-<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script crossorigin="anonymous" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin="anonymous" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <style>
 :root{--tp-spring:cubic-bezier(.34,1.56,.64,1);--tp-ease-out:cubic-bezier(.22,1,.36,1);--tp-ease-in:cubic-bezier(.4,0,1,1);--tp-bg:#F7F6F2;--tp-surface:#FFFFFF;--tp-subtle:#F1EFE9;--tp-ink:#141514;--tp-muted:#6E6D68;--tp-accent:#116D51;--tp-accent-hover:#0D5740;--tp-accent-soft:#EBF5F1;--tp-warn:#B45309;--tp-danger:#B42318;--tp-border:#E4E1D8}
 *{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
@@ -17,7 +18,6 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 @keyframes tpModalSettle{0%{opacity:0;transform:translateY(10px) scale(.985)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes tpBackdropFade{from{opacity:0}to{opacity:1}}
 @keyframes tpToastIn{0%{opacity:0;transform:translateY(-10px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes tpToastOut{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-8px)}}
 @keyframes tpStaggerItem{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
 @keyframes tpBarGrow{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
 @keyframes tpCmdIn{0%{opacity:0;transform:translateY(-8px) scale(.985)}100%{opacity:1;transform:translateY(0) scale(1)}}
@@ -39,7 +39,6 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 .tp-modal-spring{animation:tpModalSettle 240ms var(--tp-ease-out) backwards}
 .tp-backdrop{animation:tpBackdropFade 180ms ease-out backwards}
 .tp-toast-in{animation:tpToastIn 220ms var(--tp-ease-out) both}
-.tp-toast-out{animation:tpToastOut 180ms var(--tp-ease-in) both}
 .tp-cmd-palette{animation:tpCmdIn 180ms var(--tp-ease-out) both}
 .tp-bulk-bar{animation:tpToastIn 220ms var(--tp-ease-out) both}
 .tp-stagger-item{animation:tpStaggerItem 220ms var(--tp-ease-out) both;animation-delay:calc(var(--stagger-i,0)*20ms)}
@@ -458,6 +457,9 @@ function computeLedgerDigest(ledger, phoneHints = []) {
   arr(ledger?.bankEntries || [], ['amount'], ['date', 'type', 'billType']);
   arr(ledger?.expenses || [], ['amount'], ['date']);
   arr(ledger?.outstanding || [], ['pendingAmount'], ['party', 'kind']);
+  arr(ledger?.masters?.customers || [], ['defaultBrok'], ['name', 'mark']);
+  arr(ledger?.masters?.suppliers || [], ['defaultBrok'], ['name', 'mark']);
+  mix(JSON.stringify(ledger?.settings || {}));
   phoneHints.forEach(mix);
   return h.toString(36);
 }
@@ -722,7 +724,6 @@ const TP_Dedup = {
   }
 };
 
-window.TP = Object.freeze({ Config: TP_CONFIG, Security: TP_Security, Crypto: TP_Crypto, Math: TP_Math, Engine: TP_Engine, Dedup: TP_Dedup });
 const { computeAutoMatchPatches } = TP_Engine;
 
 // ==== MODULE: BUILT-IN UNIT TEST SUITE (TP_SelfTest) ====
@@ -764,7 +765,6 @@ const TP_SelfTest = {
     return { passed, failed: results.length - passed, total: results.length, results };
   }
 };
-window.TP_SelfTest = TP_SelfTest;
 
 // ==== MODULE: AUDIO, DOWNLOADS & MULTI-FORMAT IMPORTERS ====
 let sharedAudioCtx = null;
@@ -1881,10 +1881,11 @@ function KasarReturnModal({ sale, onClose, onApplyKasarReturn }) {
 }
 
 // ==== MODULE: DASHBOARD & ANALYTICS VIEWS ====
-function ProfitIntegrityWidget({ integrity, idx, renderWidgetHeader, onAutoMatch, onFixZeroBrok, openKhata }) {
+function ProfitIntegrityWidget({ integrity, idx, closed, renderWidgetHeader, onAutoMatch, onFixZeroBrok, openKhata }) {
   const rp = integrity.bookProfit > 0 ? Math.max(0, Math.min(100, Math.round(integrity.realizedCashProfit / integrity.bookProfit * 100))) : 100;
   return h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 sm:p-6 space-y-4' },
-    renderWidgetHeader('Profit Integrity & Capital Velocity', 'Separates realized cash profit from paper profit trapped in unpaid CB dues, plus per-customer capital speed', idx),
+    renderWidgetHeader('Profit Integrity & Capital Velocity', 'Separates realized cash profit from paper profit trapped in unpaid CB dues, plus per-customer capital speed', idx, null, 'INTEGRITY'),
+    h(Fold, { open: !closed }, h(React.Fragment, null,
     h('div', { className: 'grid grid-cols-1 md:grid-cols-3 gap-3 text-xs tabular-nums' },
       h('div', { className: 'p-4 rounded-2xl bg-[#EBF5F1] border border-[#CBE5DB] space-y-1' },
         h('div', { className: 'text-[10px] font-bold uppercase tracking-wider text-[#116D51]' }, 'Realized Cash Profit'),
@@ -1922,6 +1923,7 @@ function ProfitIntegrityWidget({ integrity, idx, renderWidgetHeader, onAutoMatch
         )
       )
     )
+  ))
   );
 }
 
@@ -2130,12 +2132,11 @@ function Fit({ max = 16, min = 9, className = '', children }) {
   return h('span', { ref: r, className: `block whitespace-nowrap ${className}` }, children);
 }
 
-function RankCard({ title, rows, color, onRow, action, noun }) {
+function RankCard({ cid, title, rows, color, onRow, action, noun }) {
   const [on, setOn] = useState(false);
   useEffect(() => { const f = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(f); }, []);
   const max = Math.max(1, ...rows.map(x => x.v)), fs = { fontSize: 'clamp(11px,3.2vw,13px)' };
-  return h('div', { className: 'bg-white rounded-2xl border border-[#E4E1D8] p-3.5 space-y-3 min-w-0' },
-    h('div', { className: 'flex items-center justify-between gap-2 min-w-0' }, h('span', { className: 'text-[11px] font-extrabold uppercase tracking-wider text-[#57554E] truncate' }, title), action),
+  return h(Collapsible, { id: cid, title, right: action }, h('div', { className: 'space-y-3' },
     rows.length === 0
       ? h('div', { className: 'text-xs text-[#8A8880] py-3 text-center' }, 'Nothing to show yet.')
       : rows.map((x, i) => h('button', { key: x.name, type: 'button', onClick: () => onRow && onRow(x.name), className: 'block w-full text-left min-w-0' },
@@ -2143,7 +2144,7 @@ function RankCard({ title, rows, color, onRow, action, noun }) {
             h('span', { className: 'font-bold text-[#141514] truncate min-w-0 flex-1', style: fs }, `${i + 1}. ${x.name}`),
             h('span', { className: 'font-extrabold tabular-nums shrink-0', style: { ...fs, color } }, fmtCompact(x.v))),
           h('div', { className: 'mt-1 h-2 rounded-full bg-[#ECE9E0] overflow-hidden' }, h('div', { className: 'h-full rounded-full', style: { width: on ? `${Math.max(3, x.v / max * 100)}%` : '0%', background: color, transition: `width 700ms cubic-bezier(.22,1,.36,1) ${i * 60}ms` } })),
-          h('div', { className: 'mt-0.5 text-[10px] text-[#8A8880] tabular-nums truncate' }, `${rows.total > 0 ? Math.round(x.v / rows.total * 100) : 0}% share · ${x.n} ${noun}${x.n > 1 ? 's' : ''}`))));
+          h('div', { className: 'mt-0.5 text-[10px] text-[#8A8880] tabular-nums truncate' }, `${rows.total > 0 ? Math.round(x.v / rows.total * 100) : 0}% share · ${x.n} ${noun}${x.n > 1 ? 's' : ''}`)))));
 }
 
 function MobileInsights({ data, openKhata }) {
@@ -2167,12 +2168,37 @@ function MobileInsights({ data, openKhata }) {
   const pill = (id, label) => h('button', { key: id, type: 'button', onClick: () => setOs(id), className: `px-2 py-0.5 rounded-full text-[10px] font-bold ${os === id ? 'bg-[#B42318] text-white' : 'bg-[#F4F2EC] text-[#57554E]'}` }, label);
   const rows = os === 'RECEIVABLE' ? m.rec : m.pay;
   return h('div', { className: 'space-y-4 min-w-0' },
-    h(RankCard, { title: 'Top Outstanding', rows, color: os === 'RECEIVABLE' ? '#116D51' : '#B42318', noun: 'bill', action: h('div', { className: 'flex gap-1 shrink-0' }, pill('RECEIVABLE', 'To Receive'), pill('PAYABLE', 'To Pay')), onRow: n => openKhata(os === 'RECEIVABLE' ? 'CUSTOMER' : 'SUPPLIER', n) }),
-    h(RankCard, { title: 'Top Customers', rows: m.cust, color: '#116D51', noun: 'sale', onRow: n => openKhata('CUSTOMER', n) }),
-    h(RankCard, { title: 'Top Suppliers', rows: m.sup, color: '#92400E', noun: 'lot', onRow: n => openKhata('SUPPLIER', n) }),
-    h('div', { className: 'bg-white rounded-2xl border border-[#E4E1D8] p-3.5 space-y-2 min-w-0 overflow-hidden' },
-      h('div', { className: 'text-[11px] font-extrabold uppercase tracking-wider text-[#57554E]' }, 'Monthly Realized Profit Trend'),
-      h(MonthlyProfitChart, { sales: data.enrichedSales || [], height: 96 })));
+    h(RankCard, { cid: 'm_os', title: 'Top Outstanding', rows, color: os === 'RECEIVABLE' ? '#116D51' : '#B42318', noun: 'bill', action: h('div', { className: 'flex gap-1 shrink-0' }, pill('RECEIVABLE', 'To Receive'), pill('PAYABLE', 'To Pay')), onRow: n => openKhata(os === 'RECEIVABLE' ? 'CUSTOMER' : 'SUPPLIER', n) }),
+    h(RankCard, { cid: 'm_cust', title: 'Top Customers', rows: m.cust, color: '#116D51', noun: 'sale', onRow: n => openKhata('CUSTOMER', n) }),
+    h(RankCard, { cid: 'm_sup', title: 'Top Suppliers', rows: m.sup, color: '#92400E', noun: 'lot', onRow: n => openKhata('SUPPLIER', n) }),
+    h(Collapsible, { id: 'm_trend', title: 'Monthly Realized Profit Trend' }, h(MonthlyProfitChart, { sales: data.enrichedSales || [], height: 96 })));
+}
+
+// ==== MODULE: COLLAPSE, PRIVACY HELPERS, EMPTY STATE ====
+const TP_COL_KEY = 'tp_dash_collapsed_v1', TP_RM2 = 'tp_rm2_', TP_NONE = Object.freeze({}), TP_NONE_ARR = Object.freeze([]);
+const TP_SEED_ITEMS = ['CLOVES', 'CARDAMOM', 'BLACK PEPPER', 'TURMERIC', 'CUMIN', 'CORIANDER', 'DRY GINGER', 'FENUGREEK', 'MUSTARD', 'FENNEL', 'RED CHILLI', 'CINNAMON', 'STAR ANISE', 'NUTMEG', 'MACE', 'DRY DATES', 'CASHEW', 'ALMOND', 'RAISINS', 'PISTA', 'WALNUT', 'GULABPHOOL', 'TAMARIND', 'POPPY SEEDS', 'ASAFOETIDA'];
+const tpEmptyLedger = () => ({ sales: [], purchases: [], bankEntries: [], expenses: [], outstanding: [], masters: { customers: [], suppliers: [] }, settings: {} });
+const tpGetCol = () => { try { const v = safeJsonParse(localStorage.getItem(TP_COL_KEY) || 'null', null); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+const tpSetCol = (id, v) => { try { const m = tpGetCol(); if (v) m[id] = true; else delete m[id]; localStorage.setItem(TP_COL_KEY, JSON.stringify(m)); } catch (_) {} };
+function useCollapsed(id) { const [c, setC] = useState(() => !!tpGetCol()[id]); return [c, () => { const n = !c; tpSetCol(id, n); setC(n); }]; }
+const tpSalt = () => { try { let v = localStorage.getItem('tp_salt_v1'); if (!v) { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('tp_salt_v1', v); } return v; } catch (_) { return 'x'; } };
+const tpHash = str => { const t = `${tpSalt()}|${str}`; let a = 0x811c9dc5, b = 0x9e3779b1; for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); b = Math.imul(b + t.charCodeAt(i), 0x85ebca6b) ^ (b >>> 13); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+
+function Fold({ open, children }) {
+  const [vis, setVis] = useState(open);
+  useEffect(() => { if (!open) { setVis(false); return; } const t = setTimeout(() => setVis(true), 300); return () => clearTimeout(t); }, [open]);
+  return h('div', { style: { display: 'grid', gridTemplateRows: open ? '1fr' : '0fr', transition: 'grid-template-rows 300ms cubic-bezier(.22,1,.36,1)' } },
+    h('div', { style: { minHeight: 0, overflow: vis ? 'visible' : 'hidden', visibility: open ? 'visible' : 'hidden', transition: `visibility 0s linear ${open ? '0s' : '300ms'}` } }, children));
+}
+function Collapsible({ id, title, sub, right, className = '', flush = false, children }) {
+  const [c, tog] = useCollapsed(id);
+  return h('div', { className: `bg-white rounded-2xl border border-[#E4E1D8] min-w-0 ${className}` },
+    h('div', { className: 'flex items-center justify-between gap-2 px-3.5 py-3 min-w-0' },
+      h('button', { type: 'button', onClick: tog, 'aria-expanded': !c, className: 'flex items-center gap-2 text-left min-w-0 flex-1' },
+        h('span', { className: 'shrink-0 text-[#116D51] inline-block', style: { transform: c ? 'rotate(-90deg)' : 'none', transition: 'transform 250ms cubic-bezier(.22,1,.36,1)' } }, '▾'),
+        h('span', { className: 'min-w-0' }, h('span', { className: 'block text-[11px] font-extrabold uppercase tracking-wider text-[#57554E] truncate' }, title), sub && h('span', { className: 'block text-[10px] text-[#8A8880] truncate' }, sub))),
+      right),
+    h(Fold, { open: !c }, flush ? children : h('div', { className: 'px-3.5 pb-3.5' }, children)));
 }
 
 // ==== MODULE: MONTHLY EARNINGS, TARGETS & FY HELPERS ====
@@ -2213,11 +2239,8 @@ function MonthEarnings({ sales, fy, targets, onSettings }) {
       cur.target > 0 ? bar(cp, cp, col(cp)) : null,
       h('div', { className: 'text-[11px] text-[#6E6D68] tabular-nums' }, cur.target > 0 ? `Target ${fmtCompact(cur.target)} · ${cur.profit >= cur.target ? `${fmtCompact(cur.profit - cur.target)} above target` : `${fmtCompact(cur.target - cur.profit)} to go`}` : 'No target yet. Set one in Settings → Monthly Earning Targets.'),
       h('div', { className: 'text-[10px] text-[#8A8880] tabular-nums' }, `${cur.n} sale${cur.n === 1 ? '' : 's'} · ${fmtCompact(cur.rev)} turnover${cur.unm ? ` · ${cur.unm} unlinked (not counted)` : ''}`)),
-    h('div', { className: 'lg:col-span-3 bg-white rounded-2xl border border-[#E4E1D8] overflow-hidden min-w-0' },
-      h('div', { className: 'px-3.5 py-3 flex items-center justify-between gap-2 border-b border-[#F2EFE9] min-w-0' },
-        h('span', { className: 'text-[11px] font-extrabold uppercase tracking-wider text-[#57554E] truncate' }, `Month by Month · ${fy === 'ALL' ? 'All FY' : `FY ${fy}`}`),
-        h('span', { className: 'text-[11px] font-bold tabular-nums shrink-0', style: { color: col(tp) } }, `${fmtCompact(tot.profit)}${tp !== null ? ` · ${tp}%` : ''}`)),
-      h('div', { className: 'divide-y divide-[#F2EFE9]' },
+    h(Collapsible, { id: 'month_list', flush: true, className: 'lg:col-span-3', title: `Month by Month · ${fy === 'ALL' ? 'All FY' : `FY ${fy}`}`, right: h('span', { className: 'text-[11px] font-bold tabular-nums shrink-0', style: { color: col(tp) } }, `${fmtCompact(tot.profit)}${tp !== null ? ` · ${tp}%` : ''}`) },
+      h('div', { className: 'divide-y divide-[#F2EFE9] border-t border-[#F2EFE9]' },
         months.map(x => {
           const p = pct(x), c = x.profit < 0 ? '#B42318' : col(p);
           return h('div', { key: x.k, className: `px-3.5 py-2 space-y-1 min-w-0 ${x.k === cur.k ? 'bg-[#EBF5F1]' : ''} ${x.n === 0 ? 'opacity-60' : ''}` },
@@ -2318,14 +2341,16 @@ function KhataCards({ ledger, isCustomer, onDeleteBank }) {
 }
 
 function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableFYs, targets, data, openQuick, openReceipt, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow, onPanicWipe, undoRedo, children }) {
+  const [spC, spTog] = useCollapsed('m_spices'), [cbC, cbTog] = useCollapsed('m_cb');
   const [mp, setMp] = useState('OVERVIEW');
   const [rm, setRm] = useState(() => {
     const o = {};
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith(TP_CONFIG.REMIND_PREFIX)) o[k.slice(TP_CONFIG.REMIND_PREFIX.length)] = true;
-      }
+      Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).forEach(k => {
+        if (!k) return;
+        if (k.startsWith(TP_RM2)) o[k.slice(TP_RM2.length)] = true;
+        else if (k.startsWith(TP_CONFIG.REMIND_PREFIX)) { const hk = tpHash(k.slice(TP_CONFIG.REMIND_PREFIX.length)); localStorage.setItem(TP_RM2 + hk, '1'); localStorage.removeItem(k); o[hk] = true; }
+      });
     } catch (_) {}
     return o;
   });
@@ -2416,8 +2441,8 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
         ? (mp === 'OVERVIEW'
             ? h('div', { className: 'space-y-4' },
                 h(MonthEarnings, { sales: data.enrichedSales, fy: selectedFY, targets, onSettings: () => setTab('MASTERS') }),
-                h('div', { className: 'flex items-center justify-between' }, h('span', { className: 'text-xs font-bold uppercase tracking-wider text-[#57554E]' }, 'Top Spices & Lots (Swipe ←)'), h('button', { type: 'button', onClick: () => setTab('DEALS'), className: 'text-xs font-bold text-[#116D51]' }, 'View All →')),
-                mm.topSkus.length === 0
+                h('div', { className: 'flex items-center justify-between' }, h('button', { type: 'button', onClick: spTog, 'aria-expanded': !spC, className: 'text-xs font-bold uppercase tracking-wider text-[#57554E] flex items-center gap-1.5' }, h('span', { className: 'text-[#116D51] inline-block', style: { transform: spC ? 'rotate(-90deg)' : 'none', transition: 'transform 250ms' } }, '▾'), 'Top Spices & Lots (Swipe ←)'), h('button', { type: 'button', onClick: () => setTab('DEALS'), className: 'text-xs font-bold text-[#116D51]' }, 'View All →')),
+                h(Fold, { open: !spC }, mm.topSkus.length === 0
                   ? h('div', { className: 'bg-white rounded-2xl p-6 text-center border border-[#E4E1D8] space-y-2' }, h('div', { className: 'text-sm font-bold text-[#141514]' }, 'Your mandi desk is clear.'), h('p', { className: 'text-xs text-[#6E6D68]' }, 'Tap + below to log your first sale or import Tally XML.'))
                   : h('div', { className: 'bg-white rounded-2xl border border-[#E4E1D8] divide-y divide-[#F2EFE9] overflow-hidden' },
                       mm.topSkus.map((sku, idx) => h(SwipeableRow, { key: sku.name, onTap: () => setTab('DEALS'), actions: [{ key: 'chitti', label: 'Chitti', icon: h(Printer, { className: 'w-4 h-4' }), style: { background: '#102620' }, onClick: () => openReceipt(sku.latestSaleId) }, { key: 'deals', label: 'Deals', icon: h(Edit3, { className: 'w-4 h-4' }), style: { background: '#116D51' }, onClick: () => setTab('DEALS') }] },
@@ -2429,17 +2454,17 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
                           h('div', { className: 'text-right tabular-nums shrink-0' }, h('div', { className: 'font-bold text-xs text-[#141514]' }, fmtINR(sku.rev)), h('div', { className: `text-[11px] font-semibold ${sku.profit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, `P/L ${fmtINR(sku.profit)}`))
                         )
                       ))
-                    ),
+                    )),
                 h(MobileInsights, { data, openKhata })
               )
             : h('div', { className: 'space-y-3' },
-                h('div', { className: 'flex items-center justify-between' }, h('span', { className: 'text-xs font-bold uppercase tracking-wider text-[#57554E]' }, 'Pending CB Collections (Swipe ←)'), h('button', { type: 'button', onClick: () => setTab('KHATA'), className: 'text-xs font-bold text-[#116D51]' }, 'Full Khata →')),
-                mm.cbDues.length === 0
+                h('div', { className: 'flex items-center justify-between' }, h('button', { type: 'button', onClick: cbTog, 'aria-expanded': !cbC, className: 'text-xs font-bold uppercase tracking-wider text-[#57554E] flex items-center gap-1.5' }, h('span', { className: 'text-[#116D51] inline-block', style: { transform: cbC ? 'rotate(-90deg)' : 'none', transition: 'transform 250ms' } }, '▾'), 'Pending CB Collections (Swipe ←)'), h('button', { type: 'button', onClick: () => setTab('KHATA'), className: 'text-xs font-bold text-[#116D51]' }, 'Full Khata →')),
+                h(Fold, { open: !cbC }, mm.cbDues.length === 0
                   ? h('div', { className: 'bg-white rounded-2xl p-6 text-center text-xs text-[#6E6D68] border border-[#E4E1D8]' }, 'All CB Cash accounts are settled.')
                   : h('div', { className: 'bg-white rounded-2xl border border-[#E4E1D8] divide-y divide-[#F2EFE9] overflow-hidden' },
                       mm.cbDues.map(c => {
-                        const pk = normKey(c.party), ir = Boolean(rm[pk]);
-                        return h(SwipeableRow, { key: c.party, onTap: () => openKhata('CUSTOMER', c.party), actions: [{ key: 'remind', label: 'Remind', icon: h(CheckCircle2, { className: 'w-4 h-4' }), style: { background: '#92400E' }, onClick: () => { try { localStorage.setItem(`${TP_CONFIG.REMIND_PREFIX}${pk}`, String(Date.now())); } catch (_) {} setRm(p => ({ ...p, [pk]: true })); showToast(`Reminder marked for ${c.party}`); } }, { key: 'khata', label: 'Khata', icon: h(Wallet, { className: 'w-4 h-4' }), style: { background: '#116D51' }, onClick: () => openKhata('CUSTOMER', c.party) }] },
+                        const pk = normKey(c.party), ir = Boolean(rm[tpHash(pk)]);
+                        return h(SwipeableRow, { key: c.party, onTap: () => openKhata('CUSTOMER', c.party), actions: [{ key: 'remind', label: 'Remind', icon: h(CheckCircle2, { className: 'w-4 h-4' }), style: { background: '#92400E' }, onClick: () => { try { localStorage.setItem(`${TP_RM2}${tpHash(pk)}`, '1'); } catch (_) {} setRm(p => ({ ...p, [tpHash(pk)]: true })); showToast(`Reminder marked for ${c.party}`); } }, { key: 'khata', label: 'Khata', icon: h(Wallet, { className: 'w-4 h-4' }), style: { background: '#116D51' }, onClick: () => openKhata('CUSTOMER', c.party) }] },
                           h('div', { className: 'px-3.5 py-3 flex items-center justify-between gap-3 bg-white active:bg-[#F3F8F6] cursor-pointer' },
                             h('div', { className: 'flex items-center gap-3 min-w-0' },
                               h('div', { className: 'w-9 h-9 rounded-full bg-[#EBF5F1] text-[#116D51] font-bold text-xs flex items-center justify-center shrink-0' }, c.party.slice(0, 2)),
@@ -2450,7 +2475,7 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
                         );
                       })
                     )
-              ))
+              )))
         : children
     ),
     h('nav', { className: 'fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E4E1D8] px-2 py-1.5 flex items-center justify-around' },
@@ -2479,7 +2504,7 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
   const [custSearch, setCustSearch] = useState('');
   const [custProfitFilter, setCustProfitFilter] = useState('ALL');
   const [custActivityFilter, setCustActivityFilter] = useState('ALL');
-  const [collapsed, setCollapsed] = useState({});
+  const [collapsed, setCollapsed] = useState(tpGetCol);
   const [widgetOrder, setWidgetOrder] = useState(() => {
     try {
       const saved = safeJsonParse(localStorage.getItem(TP_CONFIG.DASH_ORDER_KEY) || 'null', null);
@@ -2489,7 +2514,7 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
   });
   useEffect(() => { try { localStorage.setItem(TP_CONFIG.DASH_ORDER_KEY, JSON.stringify(widgetOrder)); } catch (_) {} }, [widgetOrder]);
 
-  const toggleCollapse = id => setCollapsed(p => ({ ...p, [id]: !p[id] }));
+  const toggleCollapse = id => { const v = !collapsed[id]; tpSetCol(id, v); setCollapsed(p => ({ ...p, [id]: v })); };
   const moveWidget = (idx, dir) => {
     const ni = idx + dir;
     if (ni < 0 || ni >= widgetOrder.length) return;
@@ -2649,7 +2674,7 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
             }),
             'SKU_CHART'
           ),
-          !collapsed.SKU_CHART && h(React.Fragment, null,
+          h(Fold, { open: !collapsed.SKU_CHART }, h(React.Fragment, null,
             analytics.skus.length === 0
               ? h('div', { className: 'text-xs text-[#6E6D68] py-8 text-center' }, 'Add sales or import XML to visualize commodity performance.')
               : h('div', { className: 'space-y-2.5 tabular-nums' },
@@ -2673,7 +2698,7 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
               h(MonthlyProfitChart, { sales: pSales })
             )
           )
-        );
+        ));
       }
       if (wId === 'CUSTOMERS') {
         const sortArrow = colKey => (custSortBy === colKey ? (custSortDir === 'DESC' ? ' ↓' : ' ↑') : ' ↕');
@@ -2691,7 +2716,7 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
             }),
             'CUSTOMERS'
           ),
-          !collapsed.CUSTOMERS && h(React.Fragment, null,
+          h(Fold, { open: !collapsed.CUSTOMERS }, h(React.Fragment, null,
             h('div', { className: 'flex flex-wrap items-center gap-2 bg-gradient-to-r from-[#FAF9F6] via-[#F4F7F5] to-[#FAF8F2] p-2.5 rounded-xl border border-[#E4E1D8] text-xs' },
               h('div', { className: 'relative flex-1 min-w-[180px]' },
                 h(Search, { className: 'w-3.5 h-3.5 text-[#6E6D68] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none' }),
@@ -2738,10 +2763,10 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
                   )
                 )
           )
-        );
+        ));
       }
       if (wId === 'INTEGRITY') {
-        return h(ProfitIntegrityWidget, { key: wId, integrity: data.profitIntegrity, idx, renderWidgetHeader, onAutoMatch: autoMatchDeals, onFixZeroBrok: fixZeroBrok, openKhata });
+        return h(ProfitIntegrityWidget, { key: wId, integrity: data.profitIntegrity, idx, closed: Boolean(collapsed.INTEGRITY), renderWidgetHeader, onAutoMatch: autoMatchDeals, onFixZeroBrok: fixZeroBrok, openKhata });
       }
       return null;
     })
@@ -2806,7 +2831,7 @@ function SaleLotSearchPicker({ sale, allPurchases, selectedLot = null, onSelectL
 // ==== MODULE: DEALS, KHATA, BANK, TALLY & MASTERS VIEWS ====
 function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase, onDeleteSale, onDeletePurchase, onOpenKasarReturn, onOpenReceipt, onAutoMatch, onQuick, showToast, onBulkSales, onBulkPurchases }) {
   const [q, setQ] = useState('');
-  const [sortBy, setSortBy] = useState('DATE'), [sortDir, setSortDir] = useState('DESC');
+  const sortBy = 'DATE', [sortDir, setSortDir] = useState('DESC');
   const [modeFilter, setModeFilter] = useState('ALL');
   const [expandedSaleId, setExpandedSaleId] = useState(null);
   const [expandedPurId, setExpandedPurId] = useState(null);
@@ -3862,7 +3887,7 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
   );
 }
 
-function QuickEntryModal({ mode, editSale, editPurchase, masters, enrichedPurchases, onClose, onSaveSale, onSavePurchase, onSaveBank, onSaveExpense, onAddParty, showToast }) {
+function QuickEntryModal({ mode, editSale, editPurchase, masters, enrichedPurchases, itemOptions = [], onClose, onSaveSale, onSavePurchase, onSaveBank, onSaveExpense, onAddParty, showToast }) {
   const [kind, setKind] = useState(editSale ? 'SELL' : editPurchase ? 'BUY' : (mode || 'SELL'));
   const [date, setDate] = useState(editSale?.date || editPurchase?.date || todayISO());
   const [vNo, setVNo] = useState(editSale?.voucherNo || editPurchase?.voucherNo || '');
@@ -3983,7 +4008,7 @@ function QuickEntryModal({ mode, editSale, editPurchase, masters, enrichedPurcha
             })
           ),
           h('div', { className: 'grid grid-cols-2 gap-2.5 text-xs' },
-            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Commodity / Item'), h(UpperInput, { type: 'text', required: true, value: item, onChange: e => { setItem(e.target.value); if (!editSale && !editPurchase) setBrokPct(String(defaultBrokForItem(e.target.value, 1))); }, placeholder: 'e.g. CLOVES', className: 'w-full border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-semibold' })),
+            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Commodity / Item'), h(FuzzySelect, { value: item, onChange: v => { setItem(v); if (!editSale && !editPurchase) setBrokPct(String(defaultBrokForItem(v, 1))); }, options: itemOptions, placeholder: 'Search or type item…' })),
             h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Lot / Mark'), h('div', { className: 'flex gap-1.5' }, h(UpperInput, { type: 'text', value: lotName, onChange: e => setLotName(e.target.value), placeholder: 'Lot', className: 'w-1/2 border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-semibold' }), h(UpperInput, { type: 'text', value: mark, onChange: e => setMark(e.target.value), placeholder: 'Mark', className: 'w-1/2 border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-semibold' })))
           ),
           h('div', { className: 'grid grid-cols-3 gap-2.5 text-xs' },
@@ -4185,13 +4210,10 @@ function useIsDesktop() {
 
 function App() {
   const isDesktop = useIsDesktop();
-  const [ledger, setLedger] = useState({ sales: [], purchases: [], bankEntries: [], expenses: [], outstanding: [], masters: { customers: [], suppliers: [] } });
+  const [ledger, setLedger] = useState(tpEmptyLedger);
   const [selectedFY, setSelectedFY] = useState(() => getIndianFY(todayISO()));
-  const [targets, setTargets] = useState(() => { try { const v = safeJsonParse(localStorage.getItem(TP_TARGET_KEY) || 'null', null); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } });
-  const [extraFYs, setExtraFYs] = useState(() => { try { const v = safeJsonParse(localStorage.getItem(TP_FY_KEY) || 'null', null); return Array.isArray(v) ? v.filter(x => /^\d{4}-\d{2}$/.test(x)) : []; } catch (_) { return []; } });
+  const targets = ledger.settings?.targets || TP_NONE, extraFYs = ledger.settings?.extraFYs || TP_NONE_ARR;
   const [fyOpen, setFyOpen] = useState(false);
-  useEffect(() => { try { localStorage.setItem(TP_TARGET_KEY, JSON.stringify(targets)); } catch (_) {} }, [targets]);
-  useEffect(() => { try { localStorage.setItem(TP_FY_KEY, JSON.stringify(extraFYs)); } catch (_) {} }, [extraFYs]);
   const [tab, setTab] = useState('DASHBOARD');
   const [dealsTab, setDealsTab] = useState('SALES');
   const [khataFocus, setKhataFocus] = useState(null);
@@ -4508,16 +4530,15 @@ function App() {
     } catch (_) {}
 
     vaultPassRef.current = ''; recoveryPhonesRef.current = []; phoneHintsRef.current = ['', '', '']; lastRemoteTsRef.current = ''; lastSyncedHashRef.current = '';
-    const emptyLedger = { sales: [], purchases: [], bankEntries: [], expenses: [], outstanding: [], masters: { customers: [], suppliers: [] } };
-    setLedger(emptyLedger); ledgerRef.current = emptyLedger;
+    const emptyLedger = tpEmptyLedger();
+    setLedger(emptyLedger); ledgerRef.current = emptyLedger; historyRef.current = { past: [], future: [] };
     const clearedCfg = { provider: 'FIREBASE', url: '', anonKey: '', vaultId: '', autoSync: false };
     setCloudSyncCfg(clearedCfg); cloudCfgRef.current = clearedCfg;
     setQuarantined(true); quarantinedRef.current = true;
     setNeedsSetup(true); setVaultLocked(false); setRecoverMode(false); setUnlockInput(''); setUnlockError('');
 
     try {
-      localStorage.removeItem(TP_CONFIG.LOCAL_KEY);
-      localStorage.removeItem(TP_CONFIG.CLOUD_CFG_KEY);
+      Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).forEach(k => { if (k && (k === TP_CONFIG.LOCAL_KEY || k.startsWith('tp_'))) localStorage.removeItem(k); });
       localStorage.setItem(TP_CONFIG.QUARANTINE_KEY, '1');
       sessionStorage.clear();
       if (typeof indexedDB !== 'undefined' && indexedDB.databases) {
@@ -4603,6 +4624,24 @@ function App() {
     showToast('Redid action');
   }, [commitLedger, showToast]);
 
+  const setTargets = useCallback(fn => commitLedger(pr => ({ ...pr, settings: { ...(pr.settings || {}), targets: typeof fn === 'function' ? fn(pr.settings?.targets || {}) : fn } })), [commitLedger]);
+  const addFY = useCallback(f => commitLedger(pr => ({ ...pr, settings: { ...(pr.settings || {}), extraFYs: [...new Set([...(pr.settings?.extraFYs || []), f])] } })), [commitLedger]);
+  useEffect(() => {
+    if (needsSetup || vaultLocked) return;
+    try {
+      const t = safeJsonParse(localStorage.getItem(TP_TARGET_KEY) || 'null', null), f = safeJsonParse(localStorage.getItem(TP_FY_KEY) || 'null', null);
+      const fys = Array.isArray(f) ? f.filter(x => /^\d{4}-\d{2}$/.test(x)) : [];
+      if ((t && typeof t === 'object' && Object.keys(t).length) || fys.length) commitLedger(pr => ({ ...pr, settings: { ...(pr.settings || {}), targets: { ...(t || {}), ...(pr.settings?.targets || {}) }, extraFYs: [...new Set([...fys, ...(pr.settings?.extraFYs || [])])] } }));
+      localStorage.removeItem(TP_TARGET_KEY); localStorage.removeItem(TP_FY_KEY);
+    } catch (_) {}
+  }, [needsSetup, vaultLocked, commitLedger]);
+  const itemOptions = useMemo(() => {
+    const m = new Map();
+    [...(ledger.sales || []), ...(ledger.purchases || [])].forEach(x => { const k = normKey(x.item); if (!k) return; const c = m.get(k) || { id: k, label: String(x.item).toUpperCase(), n: 0 }; c.n += 1; m.set(k, c); });
+    TP_SEED_ITEMS.forEach(nm => { const k = normKey(nm); if (!m.has(k)) m.set(k, { id: k, label: nm, n: 0 }); });
+    return [...m.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).map(c => ({ id: c.id, label: c.label, sub: c.n ? `${c.n} deal${c.n > 1 ? 's' : ''}` : 'Common item' }));
+  }, [ledger.sales, ledger.purchases]);
+
   const delGate = useCallback((ids, label, fn) => TPX.del(ids, label, () => { fn(); showToast(`Deleted ${label.replace(/^this /, '')}`, 'success', { label: 'Undo', onClick: undo }); }), [showToast, undo]);
 
   useEffect(() => {
@@ -4635,7 +4674,7 @@ function App() {
         const clean = {
           sales: Array.isArray(parsed.sales) ? parsed.sales : [], purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
           bankEntries: Array.isArray(parsed.bankEntries) ? parsed.bankEntries : [], expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-          outstanding: Array.isArray(parsed.outstanding) ? parsed.outstanding : [],
+          outstanding: Array.isArray(parsed.outstanding) ? parsed.outstanding : [], settings: parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {},
           masters: parsed.masters && typeof parsed.masters === 'object' ? { customers: parsed.masters.customers || [], suppliers: parsed.masters.suppliers || [] } : { customers: [], suppliers: [] }
         };
         setLedger(clean); ledgerRef.current = clean; setNeedsSetup(true); setVaultLocked(false);
@@ -4647,6 +4686,8 @@ function App() {
     if (needsSetupRef.current || vaultLockedRef.current) return;
     await flushLocalSnapshot(true);
     vaultPassRef.current = ''; setUnlockInput(''); setUnlockError(''); setRecoverMode(false); setVaultLocked(true);
+    const blank = tpEmptyLedger();
+    setLedger(blank); ledgerRef.current = blank; historyRef.current = { past: [], future: [] };
     playMicroSound('lock', soundOnRef.current);
   }, [flushLocalSnapshot]);
 
@@ -4686,7 +4727,7 @@ function App() {
         const clean = {
           sales: Array.isArray(remotePlain.sales) ? remotePlain.sales : [], purchases: Array.isArray(remotePlain.purchases) ? remotePlain.purchases : [],
           bankEntries: Array.isArray(remotePlain.bankEntries) ? remotePlain.bankEntries : [], expenses: Array.isArray(remotePlain.expenses) ? remotePlain.expenses : [],
-          outstanding: Array.isArray(remotePlain.outstanding) ? remotePlain.outstanding : [],
+          outstanding: Array.isArray(remotePlain.outstanding) ? remotePlain.outstanding : [], settings: remotePlain.settings && typeof remotePlain.settings === 'object' ? remotePlain.settings : {},
           masters: remotePlain.masters && typeof remotePlain.masters === 'object' ? { customers: remotePlain.masters.customers || [], suppliers: remotePlain.masters.suppliers || [] } : { customers: [], suppliers: [] }
         };
         const hints = Array.isArray(remotePlain._phoneHints) ? remotePlain._phoneHints : phoneHintsRef.current;
@@ -4785,7 +4826,7 @@ function App() {
       const clean = {
         sales: Array.isArray(plain.sales) ? plain.sales : [], purchases: Array.isArray(plain.purchases) ? plain.purchases : [],
         bankEntries: Array.isArray(plain.bankEntries) ? plain.bankEntries : [], expenses: Array.isArray(plain.expenses) ? plain.expenses : [],
-        outstanding: Array.isArray(plain.outstanding) ? plain.outstanding : [],
+        outstanding: Array.isArray(plain.outstanding) ? plain.outstanding : [], settings: plain.settings && typeof plain.settings === 'object' ? plain.settings : {},
         masters: plain.masters && typeof plain.masters === 'object' ? { customers: plain.masters.customers || [], suppliers: plain.masters.suppliers || [] } : { customers: [], suppliers: [] }
       };
       vaultPassRef.current = unlockInput;
@@ -4821,7 +4862,7 @@ function App() {
       const clean = {
         sales: Array.isArray(plain.sales) ? plain.sales : [], purchases: Array.isArray(plain.purchases) ? plain.purchases : [],
         bankEntries: Array.isArray(plain.bankEntries) ? plain.bankEntries : [], expenses: Array.isArray(plain.expenses) ? plain.expenses : [],
-        outstanding: Array.isArray(plain.outstanding) ? plain.outstanding : [],
+        outstanding: Array.isArray(plain.outstanding) ? plain.outstanding : [], settings: plain.settings && typeof plain.settings === 'object' ? plain.settings : {},
         masters: plain.masters && typeof plain.masters === 'object' ? { customers: plain.masters.customers || [], suppliers: plain.masters.suppliers || [] } : { customers: [], suppliers: [] }
       };
       const newEnv = await TP_Crypto.encryptPayload(plain, recNewPass.trim(), null);
@@ -5328,10 +5369,10 @@ function App() {
     !isDesktop && h(MobileEmeraldShell, { tab, setTab, selectedFY, setSelectedFY: pickFY, targets, availableFYs, data, openQuick, openReceipt: setReceiptSaleId, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow: lockVaultNow, onPanicWipe: guardedWipe, undoRedo: undoRedoBtns },
         ...tabViews
     ),
-    isDesktop && h('div', { className: 'max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5' },
+    isDesktop && h('div', { className: 'w-full max-w-none px-3 sm:px-5 lg:px-6 py-5 space-y-5' },
       h('header', { className: 'tp-card border border-[#E4E1D8] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3' },
         h('div', { className: 'flex items-center gap-3' },
-          h('button', { type: 'button', onClick: () => setTab('DASHBOARD'), className: 'flex items-center gap-3 text-left group' },
+          h('div', { role: 'button', tabIndex: 0, onClick: () => setTab('DASHBOARD'), onKeyDown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setTab('DASHBOARD'); } }, className: 'flex items-center gap-3 text-left group cursor-pointer' },
             h('div', { className: 'w-9 h-9 rounded-xl bg-[#102620] text-white font-extrabold text-xs flex items-center justify-center group-hover:bg-[#116D51] transition-colors' }, 'TP'),
             h('div', null,
               h('div', { className: 'flex items-center gap-2' },
@@ -5377,7 +5418,7 @@ function App() {
       tab === 'DASHBOARD' && h(DashboardView, { data, selectedFY, targets, setTab, setDealsTab, openKhata, autoMatchDeals, fixZeroBrok, onQuick: openQuick }),
       ...tabViews
     ),
-    quickOpen && h(QuickEntryModal, { mode: quickMode, editSale, editPurchase, masters: data.masters, enrichedPurchases: data.allEnrichedPurchases, onClose: () => { setQuickOpen(false); setEditSale(null); setEditPurchase(null); }, onSaveSale: saveSale, onSavePurchase: savePurchase, onSaveBank: saveBank, onSaveExpense: saveExpense, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), showToast }),
+    quickOpen && h(QuickEntryModal, { itemOptions, mode: quickMode, editSale, editPurchase, masters: data.masters, enrichedPurchases: data.allEnrichedPurchases, onClose: () => { setQuickOpen(false); setEditSale(null); setEditPurchase(null); }, onSaveSale: saveSale, onSavePurchase: savePurchase, onSaveBank: saveBank, onSaveExpense: saveExpense, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), showToast }),
     receiptSaleId && h(ShreeReceiptModal, {
       sale: data.allEnrichedSales.find(s => s.id === receiptSaleId) || null,
       onClose: () => setReceiptSaleId(null),
@@ -5403,7 +5444,7 @@ function App() {
       ),
       document.body
     ),
-    fyOpen && h(AddFYModal, { existing: availableFYs, onClose: () => setFyOpen(false), onAdd: f => { setExtraFYs(p => [...new Set([...p, f])]); setSelectedFY(f); setFyOpen(false); showToast(`FY ${f} added`); } }),
+    fyOpen && h(AddFYModal, { existing: availableFYs, onClose: () => setFyOpen(false), onAdd: f => { addFY(f); setSelectedFY(f); setFyOpen(false); showToast(`FY ${f} added`); } }),
     h(ConfirmHost, null),
     h(ToastStack, { toasts, onClose: dismissToast })
   );
