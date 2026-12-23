@@ -117,9 +117,23 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 .tp-ring-dot.is-active{width:20px;background:#10D98E}
 [data-theme="dark"] body,[data-theme="dark"] .tp-desk-bg{background:#090C0B!important;color:#F1F5F4!important}
 [data-theme="dark"] .tp-card{background:linear-gradient(145deg,#111816 0%,#151E1B 100%)!important;border-color:#23312C!important;color:#F1F5F4!important}
-[data-theme="dark"] .tp-table-scroll{background:#111816!important;border-color:#23312C!important}
+[data-theme="dark"] .tp-table-scroll{background:#111816!important;border-color:#23312C!important;color:#E5ECE9!important}
 [data-theme="dark"] .tp-table-scroll thead tr{background:linear-gradient(90deg,#151E1B 0%,#182621 100%)!important;color:#9CA3AF!important}
+[data-theme="dark"] .tp-table-scroll tbody tr{border-color:#1E2A26!important}
 [data-theme="dark"] .tp-table-scroll tbody tr:hover{background:rgba(16,217,142,.08)!important}
+[data-theme="dark"] .text-\[\#141514\],[data-theme="dark"] .text-\[\#102620\],[data-theme="dark"] .text-\[\#3F3E3A\]{color:#F1F5F4!important}
+[data-theme="dark"] .text-\[\#4A4945\],[data-theme="dark"] .text-\[\#57554E\]{color:#CBD5D1!important}
+[data-theme="dark"] .text-\[\#6E6D68\],[data-theme="dark"] .text-\[\#8A8880\]{color:#94A39D!important}
+[data-theme="dark"] .text-\[\#116D51\],[data-theme="dark"] .text-\[\#0F5132\]{color:#34D399!important}
+[data-theme="dark"] .text-\[\#B42318\],[data-theme="dark"] .text-\[\#7A271A\]{color:#F87171!important}
+[data-theme="dark"] .text-\[\#92400E\],[data-theme="dark"] .text-\[\#78350F\]{color:#FBBF24!important}
+[data-theme="dark"] .bg-white,[data-theme="dark"] .bg-\[\#FAF9F6\],[data-theme="dark"] .bg-\[\#F7F6F2\],[data-theme="dark"] .bg-\[\#F4F2EC\],[data-theme="dark"] .bg-\[\#F1EFE9\]{background-color:#141C19!important;color:#F1F5F4!important}
+[data-theme="dark"] .border-\[\#E4E1D8\],[data-theme="dark"] .border-\[\#DFDCD3\],[data-theme="dark"] .border-\[\#EFECE6\],[data-theme="dark"] .border-\[\#F2EFE9\]{border-color:#23312C!important}
+[data-theme="dark"] .divide-\[\#F2EFE9\]>:not([hidden])~:not([hidden]){border-color:#1E2A26!important}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea{background-color:#0F1614!important;color:#F1F5F4!important;border-color:#2B3D36!important}
+[data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:#6B7C75!important}
+[data-theme="dark"] .tp-btn.bg-gradient-to-b{background:linear-gradient(180deg,#1A2421,#131B18)!important;color:#F1F5F4!important;border-color:#2B3D36!important}
+[data-theme="dark"] tr[style*="FED7AA"] *,[data-theme="dark"] tr[style*="D4FF33"] *{color:#141514!important}
 @page{size:A4;margin:10mm}
 @page thermal{size:80mm auto;margin:2mm}
 @media print{.tp-thermal-print{page:thermal;max-width:76mm!important;padding:2mm!important}}
@@ -2965,7 +2979,8 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
                   onFixZeroBrok: () => setTab('DEALS'),
                   openKhata,
                   setTab,
-                  setDealsTab: () => setTab('DEALS')
+                  setDealsTab: () => setTab('DEALS'),
+                  targets
                 }),
                 h('div', { className: 'flex items-center justify-between' }, h('button', { type: 'button', onClick: spTog, 'aria-expanded': !spC, className: 'text-xs font-bold uppercase tracking-wider text-[#57554E] flex items-center gap-1.5' }, h('span', { className: 'text-[#116D51] inline-block', style: { transform: spC ? 'rotate(-90deg)' : 'none', transition: 'transform 250ms' } }, '▾'), 'Top Spices & Lots (Swipe ←)'), h('button', { type: 'button', onClick: () => setTab('DEALS'), className: 'text-xs font-bold text-[#116D51]' }, 'View All →')),
                 h(Fold, { open: !spC }, mm.topSkus.length === 0
@@ -4407,8 +4422,8 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
   };
   const handlePass = async e => {
     e.preventDefault();
-    if (newPass.trim().length < 4) { setPassMsg('Use at least 4 characters or digits.'); return; }
-    try { await onChangePassword(newPass.trim()); setNewPass(''); setPassMsg('Password / PIN updated and vault re-encrypted.'); } catch (err) { setPassMsg(err?.message || 'Failed'); }
+    if (newPass.trim().length < 12) { setPassMsg('Use a strong passphrase of at least 12 characters.'); return; }
+    try { await onChangePassword(newPass.trim()); setNewPass(''); setPassMsg('Passphrase updated and vault re-encrypted.'); } catch (err) { setPassMsg(err?.message || 'Failed'); }
   };
   const saveCloud = async e => {
     e.preventDefault();
@@ -4809,14 +4824,6 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
           h('div', { className: printMode === 'THERMAL' ? 'bg-white text-black p-3 text-center border-b-2 border-dashed border-black' : 'bg-[#102620] text-white p-4 text-center' },
             h('div', { className: 'font-extrabold text-base tracking-widest' }, '卐 || SHREE || 卐'),
             h('div', { className: `text-[11px] mt-0.5 ${printMode === 'THERMAL' ? 'text-black font-semibold' : 'text-[#A7F3D0]'}` }, `${fmtDate(sale.date)} • Ref #${billRefEdit || sale.id.slice(-4)}`)
-          ),
-          h('button', { type: 'button', onClick: onClose, className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
-        ),
-
-        h('div', { ref: rr, className: 'border border-[#E4E1D8] rounded-xl overflow-hidden bg-white text-[#141514]' },
-          h('div', { className: 'bg-[#102620] text-white p-4 text-center' },
-            h('div', { className: 'font-extrabold text-base tracking-widest' }, '卐 || SHREE || 卐'),
-            h('div', { className: 'text-[11px] text-[#A7F3D0] mt-0.5' }, `${fmtDate(sale.date)} • Ref #${billRefEdit || sale.id.slice(-4)}`)
           ),
           h('div', { className: 'p-4 space-y-2.5 text-xs tabular-nums' },
             h('div', { className: 'text-center py-1' },
@@ -5371,6 +5378,7 @@ function App() {
   const lockVaultNow = useCallback(async () => {
     if (needsSetupRef.current || vaultLockedRef.current) return;
     await flushLocalSnapshot(true);
+    TP_Crypto.clearKeyCache();
     vaultPassRef.current = ''; setUnlockInput(''); setUnlockError(''); setRecoverMode(false); setVaultLocked(true);
     const blank = tpEmptyLedger();
     setLedger(blank); ledgerRef.current = blank; historyRef.current = { past: [], future: [] };
@@ -5733,27 +5741,37 @@ function App() {
 
   const applyImport = useCallback((parsed, doMatch, skippedCount = 0) => {
     const batchId = `batch_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    const nowTs = new Date().toISOString();
     const totalAdded = parsed.sales.length + parsed.purchases.length + parsed.bankEntries.length + parsed.expenses.length + parsed.outstanding.length;
     commitLedger(prev => {
-      const nextSales = [...parsed.sales.map((s, idx) => ({ ...s, id: s.id || `imp_s_${batchId}_${idx}`, importBatchId: batchId })), ...(prev.sales || [])];
-      const nextPur = [...parsed.purchases.map((p, idx) => ({ ...p, id: p.id || `imp_p_${batchId}_${idx}`, importBatchId: batchId })), ...(prev.purchases || [])];
-      const nextBank = [...parsed.bankEntries.map((b, idx) => ({ ...b, id: b.id || `imp_b_${batchId}_${idx}`, importBatchId: batchId })), ...(prev.bankEntries || [])];
-      const nextExp = [...parsed.expenses.map((x, idx) => ({ ...x, id: x.id || `imp_e_${batchId}_${idx}`, importBatchId: batchId })), ...(prev.expenses || [])];
+      const nextSales = [...parsed.sales.map((s, idx) => ({ ...s, id: s.id || `imp_s_${batchId}_${idx}`, importBatchId: batchId, updatedAt: nowTs })), ...(prev.sales || [])];
+      const nextPur = [...parsed.purchases.map((p, idx) => ({ ...p, id: p.id || `imp_p_${batchId}_${idx}`, importBatchId: batchId, updatedAt: nowTs })), ...(prev.purchases || [])];
+      const nextBank = [...parsed.bankEntries.map((b, idx) => ({ ...b, id: b.id || `imp_b_${batchId}_${idx}`, importBatchId: batchId, updatedAt: nowTs })), ...(prev.bankEntries || [])];
+      const nextExp = [...parsed.expenses.map((x, idx) => ({ ...x, id: x.id || `imp_e_${batchId}_${idx}`, importBatchId: batchId, updatedAt: nowTs })), ...(prev.expenses || [])];
       const manualOs = (prev.outstanding || []).filter(o => o.source === 'MANUAL');
-      const importedOs = parsed.outstanding.length > 0 ? parsed.outstanding.map(o => ({ ...o, importBatchId: batchId })) : (prev.outstanding || []).filter(o => o.source !== 'MANUAL');
+      const importedOs = parsed.outstanding.length > 0 ? parsed.outstanding.map(o => ({ ...o, importBatchId: batchId, updatedAt: nowTs })) : (prev.outstanding || []).filter(o => o.source !== 'MANUAL');
       const nextOs = [...manualOs, ...importedOs];
 
       let finalSales = nextSales;
       if (doMatch) {
         const patches = computeAutoMatchPatches(nextSales, nextPur);
         const pm = new Map(patches.map(x => [x.id, x.patch]));
-        finalSales = nextSales.map(s => (pm.has(s.id) ? { ...s, ...pm.get(s.id) } : s));
+        finalSales = nextSales.map(s => (pm.has(s.id) ? { ...s, ...pm.get(s.id), updatedAt: nowTs } : s));
       }
       const cm = new Map((prev.masters?.customers || []).map(c => [normKey(c.name), c]));
       const sm = new Map((prev.masters?.suppliers || []).map(s => [normKey(s.name), s]));
       finalSales.forEach(s => { if (s.customer && !cm.has(normKey(s.customer))) cm.set(normKey(s.customer), { name: s.customer, mark: s.mark || suggestPartyMark(s.customer), defaultBrok: 1 }); });
       nextPur.forEach(p => { if (p.supplier && !sm.has(normKey(p.supplier))) sm.set(normKey(p.supplier), { name: p.supplier, mark: p.mark || suggestPartyMark(p.supplier), defaultBrok: 1 }); });
-      return { sales: finalSales, purchases: nextPur, bankEntries: nextBank, expenses: nextExp, outstanding: nextOs, masters: { customers: [...cm.values()], suppliers: [...sm.values()] } };
+      return {
+        ...prev,
+        sales: finalSales,
+        purchases: nextPur,
+        bankEntries: nextBank,
+        expenses: nextExp,
+        outstanding: nextOs,
+        masters: { customers: [...cm.values()], suppliers: [...sm.values()] },
+        auditLog: [...(prev.auditLog || []).slice(-199), { ts: nowTs, action: 'IMPORT', entity: 'BATCH', id: batchId, summary: `Imported ${totalAdded} row(s)` }]
+      };
     });
     if (totalAdded > 0) {
       setImportHistory(prev => [{ batchId, label: parsed.fileSummaries.join(' | ') || `Import (${parsed.filesRead} file)`, count: totalAdded, time: new Date().toLocaleTimeString() }, ...prev.slice(0, 14)]);
@@ -5940,7 +5958,7 @@ function App() {
         h('div', { className: 'flex items-center justify-between' },
           h('div', { className: 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] text-white/75' },
             h('span', { className: 'w-2 h-2 rounded-full bg-[#00F5A0] animate-pulse' }),
-            h('span', null, 'AES-256-GCM'),
+            h('span', null, 'AES-256-GCM • 150s Auto-Lock'),
             h('button', { type: 'button', onClick: guardedWipe, 'aria-label': 'Status', className: 'ml-0.5 text-white/40 hover:text-white/80 leading-none' }, '•')
           ),
           h('button', { type: 'button', onClick: handleSecretPillTap, className: 'px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-white/80 select-none' }, 'IN • ₹ INR')
@@ -5994,20 +6012,20 @@ function App() {
                   )
                 ),
                 h('div', { className: `tp-auth-field ${recNewPass.length > 0 ? (recPassOk ? 'is-valid' : 'is-invalid') : ''}` },
-                  h('span', { className: 'tp-auth-legend' }, 'New Password or 4-Digit PIN'),
+                  h('span', { className: 'tp-auth-legend' }, 'New Strong Passphrase (min 12 chars)'),
                   h('div', { className: 'flex items-center gap-2' },
-                    h('input', { type: 'password', required: true, value: recNewPass, onChange: e => { setRecNewPass(e.target.value); setUnlockError(''); }, placeholder: '••••', className: 'flex-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/30 outline-none' }),
+                    h('input', { type: 'password', required: true, value: recNewPass, onChange: e => { setRecNewPass(e.target.value); setUnlockError(''); }, placeholder: '12+ chars (letters, numbers, symbols)', className: 'flex-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/30 outline-none' }),
                     statusChip(recPassOk, recNewPass.length > 0)
                   )
                 ),
                 unlockError && h('div', { className: 'p-2.5 rounded-xl bg-[#FF2A85]/15 border border-[#FF2A85]/40 text-xs font-semibold text-[#FDA4AF]' }, unlockError),
-                h('button', { type: 'submit', disabled: authBusy, className: `w-full py-3 rounded-xl text-xs font-extrabold tracking-wide ${BTN.primary}` }, authBusy ? 'Verifying 2-of-3 Keys…' : 'Revive Vault & Reset PIN'),
+                h('button', { type: 'submit', disabled: authBusy, className: `w-full py-3 rounded-xl text-xs font-extrabold tracking-wide ${BTN.primary}` }, authBusy ? 'Verifying 2-of-3 Keys…' : 'Revive Vault & Reset Passphrase'),
                 h('button', { type: 'button', onClick: () => { setRecoverMode(false); setUnlockError(''); }, className: 'w-full py-2 text-[11px] font-semibold text-white/60 hover:text-white transition-colors' }, '← Back to Password Unlock')
               )
             : h('form', { onSubmit: unlockVault, className: 'space-y-3.5 text-xs' },
                 h('div', { className: 'tp-auth-field' },
-                  h('span', { className: 'tp-auth-legend' }, 'Vault Password or 4-Digit PIN'),
-                  h('input', { type: 'password', required: true, autoFocus: true, value: unlockInput, onChange: e => { setUnlockInput(e.target.value); setUnlockError(''); }, placeholder: '••••', className: 'w-full bg-transparent text-base font-bold text-white placeholder:text-white/30 outline-none tracking-widest' })
+                  h('span', { className: 'tp-auth-legend' }, 'Vault Passphrase (12+ chars)'),
+                  h('input', { type: 'password', required: true, autoFocus: true, value: unlockInput, onChange: e => { setUnlockInput(e.target.value); setUnlockError(''); }, placeholder: 'Enter your passphrase', className: 'w-full bg-transparent text-base font-bold text-white placeholder:text-white/30 outline-none tracking-wide' })
                 ),
                 unlockError && h('div', { className: 'p-2.5 rounded-xl bg-[#FF2A85]/15 border border-[#FF2A85]/40 text-xs font-semibold text-[#FDA4AF]' }, unlockError),
                 h('button', { type: 'submit', disabled: authBusy, className: `w-full py-3 rounded-xl text-xs font-extrabold tracking-wide ${BTN.primary}` }, authBusy ? 'Decrypting Vault…' : 'Unlock TradePulse Desk'),
@@ -6057,22 +6075,28 @@ function App() {
 
   const pickFY = v => (v === '__ADD__' ? setFyOpen(true) : setSelectedFY(v));
   const gate = (ids, label, fn) => (ids ? delGate(ids, label, fn) : fn());
-  const delSale = id => delGate(id, 'this sale', () => commitLedger(pr => ({ ...pr, sales: (pr.sales || []).filter(s => s.id !== id) })));
-  const delPur = id => delGate(id, 'this purchase lot', () => commitLedger(pr => ({ ...pr, purchases: (pr.purchases || []).filter(p => p.id !== id) })));
-  const delBank = id => delGate(id, 'this cash/bank entry', () => commitLedger(pr => ({ ...pr, bankEntries: (pr.bankEntries || []).filter(b => b.id !== id) })));
-  const delExp = id => delGate(id, 'this expense', () => commitLedger(pr => ({ ...pr, expenses: (pr.expenses || []).filter(x => x.id !== id) })));
+  const withTombstone = (pr, entity, ids) => {
+    const nowTs = new Date().toISOString();
+    const list = Array.isArray(ids) ? ids : [ids];
+    const nextTomb = { ...(pr.tombstones || {}) };
+    list.forEach(k => { if (k) nextTomb[k] = nowTs; });
+    const nextLog = [...(pr.auditLog || []).slice(-199), { ts: nowTs, action: 'DELETE', entity, id: list[0] || '', summary: `Deleted ${list.length} ${entity.toLowerCase()} row(s)` }];
+    return { tombstones: nextTomb, auditLog: nextLog };
+  };
+  const delSale = id => delGate(id, 'this sale', () => commitLedger(pr => ({ ...pr, sales: (pr.sales || []).filter(s => s.id !== id), ...withTombstone(pr, 'SALE', id) })));
+  const delPur = id => delGate(id, 'this purchase lot', () => commitLedger(pr => ({ ...pr, purchases: (pr.purchases || []).filter(p => p.id !== id), ...withTombstone(pr, 'PURCHASE', id) })));
+  const delBank = id => delGate(id, 'this cash/bank entry', () => commitLedger(pr => ({ ...pr, bankEntries: (pr.bankEntries || []).filter(b => b.id !== id), ...withTombstone(pr, 'BANK', id) })));
+  const delExp = id => delGate(id, 'this expense', () => commitLedger(pr => ({ ...pr, expenses: (pr.expenses || []).filter(x => x.id !== id), ...withTombstone(pr, 'EXPENSE', id) })));
   const undoRedoBtns = h(UndoRedoButtons, { onUndo: undo, onRedo: redo, canUndo: historyRef.current.past.length > 0, canRedo: historyRef.current.future.length > 0 });
   const tabViews = [
-    tab === 'DEALS' && h(UnifiedDealsView, { data, subTab: dealsTab, setSubTab: setDealsTab, onEditSale: s => { setEditSale(s); setEditPurchase(null); setQuickOpen(true); }, onEditPurchase: p => { setEditPurchase(p); setEditSale(null); setQuickOpen(true); }, onDeleteSale: delSale, onDeletePurchase: delPur, onOpenKasarReturn: setKasarSale, onOpenReceipt: setReceiptSaleId, onAutoMatch: autoMatchDeals, onQuick: openQuick, showToast, onBulkSales: (ids, patch) => gate(patch.delete && ids, `${ids.length} sale${ids.length > 1 ? 's' : ''}`, () => commitLedger(pr => { const set = new Set(ids); if (patch.delete) return { ...pr, sales: (pr.sales || []).filter(s => !set.has(s.id)) }; const map = patch.autoRemap ? new Map(computeAutoMatchPatches(pr.sales || [], pr.purchases || []).map(x => [x.id, x.patch])) : null; return { ...pr, sales: (pr.sales || []).map(s => (set.has(s.id) ? { ...s, ...(map?.get(s.id) || {}), ...patch } : s)) }; })), onBulkPurchases: (ids, patch) => gate(patch.delete && ids, `${ids.length} purchase lot${ids.length > 1 ? 's' : ''}`, () => commitLedger(pr => { const set = new Set(ids); if (patch.delete) return { ...pr, purchases: (pr.purchases || []).filter(p => !set.has(p.id)) }; return { ...pr, purchases: (pr.purchases || []).map(p => (set.has(p.id) ? { ...p, ...patch } : p)) }; })) }),
+    tab === 'DEALS' && h(UnifiedDealsView, { data, subTab: dealsTab, setSubTab: setDealsTab, onEditSale: s => { setEditSale(s); setEditPurchase(null); setQuickOpen(true); }, onEditPurchase: p => { setEditPurchase(p); setEditSale(null); setQuickOpen(true); }, onDeleteSale: delSale, onDeletePurchase: delPur, onOpenKasarReturn: setKasarSale, onOpenReceipt: setReceiptSaleId, onAutoMatch: autoMatchDeals, onQuick: openQuick, showToast, onBulkSales: (ids, patch) => gate(patch.delete && ids, `${ids.length} sale${ids.length > 1 ? 's' : ''}`, () => commitLedger(pr => { const set = new Set(ids); const nowTs = new Date().toISOString(); if (patch.delete) return { ...pr, sales: (pr.sales || []).filter(s => !set.has(s.id)), ...withTombstone(pr, 'SALE', ids) }; const map = patch.autoRemap ? new Map(computeAutoMatchPatches(pr.sales || [], pr.purchases || []).map(x => [x.id, x.patch])) : null; return { ...pr, sales: (pr.sales || []).map(s => (set.has(s.id) ? { ...s, ...(map?.get(s.id) || {}), ...patch, updatedAt: nowTs } : s)) }; })), onBulkPurchases: (ids, patch) => gate(patch.delete && ids, `${ids.length} purchase lot${ids.length > 1 ? 's' : ''}`, () => commitLedger(pr => { const set = new Set(ids); const nowTs = new Date().toISOString(); if (patch.delete) return { ...pr, purchases: (pr.purchases || []).filter(p => !set.has(p.id)), ...withTombstone(pr, 'PURCHASE', ids) }; return { ...pr, purchases: (pr.purchases || []).map(p => (set.has(p.id) ? { ...p, ...patch, updatedAt: nowTs } : p)) }; })) }),
     tab === 'KHATA' && h(PartyCashKhataView, { data, selectedFY, khataFocus, onClearFocus: () => setKhataFocus(null), onQuick: openQuick, onDeleteBank: delBank, showToast }),
     tab === 'BANK' && h(BankExpensesView, { data, selectedFY, onQuick: openQuick, onDeleteBank: delBank, onDeleteExpense: delExp, onImportBankFiles: handleImportFiles, showToast }),
-    tab === 'TALLY' && h(TallyOutstandingView, { data, onImportFiles: handleImportFiles, importHistory, onRollbackImport: TPX.guard({ title: 'Remove this imported batch?', msg: 'Every row from this import is removed. Undo is available right after.', btn: 'Remove' }, rollbackImportBatch), onPurgeAllImported: TPX.guard({ title: 'Remove ALL imported data?', msg: 'All rows that came from XML/CSV imports are deleted. Undo is available right after.', btn: 'Remove all' }, purgeAllImportedData), purgeProgress, dedupPrompt, onResolveDedup: resolveDedupPrompt, onCloseDedup: () => setDedupPrompt(null), onClearOutstanding: TPX.guard({ title: 'Clear all outstanding?', msg: 'Every outstanding balance row is cleared. Undo is available right after.', btn: 'Clear all' }, () => commitLedger(pr => ({ ...pr, outstanding: [] }))), onSetManualOs: setManualPartyOs, showToast }),
-    tab === 'MASTERS' && h(MastersBackupView, { targets, setTargets, selectedFY, masters: data.masters, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), onDeleteParty: (r, nm) => delGate(`${r}:${nm}`, `party ${nm}`, () => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; return { ...pr, masters: { ...(pr.masters || {}), [k]: (pr.masters?.[k] || []).filter(x => normKey(x.name) !== normKey(nm)) } }; })), onExportJson: () => triggerSafeDownload(new Blob([JSON.stringify(ledgerRef.current, null, 2)], { type: 'application/json' }), `TradePulse_Backup_${todayISO()}.json`), onExportEncryptedVault: async () => { const env = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; triggerSafeDownload(new Blob([env], { type: 'application/json' }), `TradePulse_Vault_${todayISO()}.tpvault`); }, onExportCsv: () => downloadCsv(`TradePulse_Sales_${todayISO()}.csv`, ['Date', 'BillNo', 'Mode', 'Customer', 'Item', 'Qty', 'Rate', 'Amount', 'Profit'], data.enrichedSales.map(s => [s.date, s.voucherNo, s.effType, s.customer, s.item, s.qty, s.sRate, s.baseSaleValue, s.totalProfit])), onChangePassword: handleChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud: verifyCloudConnection, onPullNow: async () => { const rp = await pullEncryptedCloud(vaultPassRef.current, cloudCfgRef.current, true); if (rp) { if (pendingRemoteEnvRef.current) localStorage.setItem(TP_CONFIG.LOCAL_KEY, pendingRemoteEnvRef.current); pendingRemoteEnvRef.current = ''; commitLedger(rp, false); showToast('Pulled latest vault from cloud.'); } else showToast('Vault already up to date or no cloud changes.'); }, onPushNow: async () => { await flushLocalSnapshot(true); const env = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; const ok = await pushEncryptedCloud(env, cloudCfgRef.current); showToast(ok ? 'Pushed encrypted vault to cloud.' : 'Cloud push failed — check settings.', ok ? 'success' : 'error'); }, onDeleteCloud: TPX.guard({ title: 'Delete the cloud vault?', msg: 'This permanently removes the vault from the cloud. It cannot be undone.', btn: 'Delete cloud vault' }, deleteCloudVault), showToast })
+    tab === 'TALLY' && h(TallyOutstandingView, { data, onImportFiles: handleImportFiles, importHistory, onRollbackImport: rollbackImportBatch, onPurgeAllImported: purgeAllImportedData, purgeProgress, dedupPrompt, onResolveDedup: resolveDedupPrompt, onCloseDedup: () => setDedupPrompt(null), onClearOutstanding: () => commitLedger(pr => ({ ...pr, outstanding: [] })), onSetManualOs: setManualPartyOs, showToast }),
+    tab === 'MASTERS' && h(MastersBackupView, { targets, setTargets, selectedFY, masters: data.masters, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), onDeleteParty: (r, name) => delGate(`${r}:${name}`, name, () => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; return { ...pr, masters: { ...(pr.masters || {}), [k]: (pr.masters?.[k] || []).filter(x => normKey(x.name) !== normKey(name)) } }; })), onExportJson: () => triggerSafeDownload(new Blob([JSON.stringify(ledgerRef.current, null, 2)], { type: 'application/json' }), `TradePulse_Backup_${todayISO()}.json`), onExportEncryptedVault: async () => { const env = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; if (env) triggerSafeDownload(new Blob([env], { type: 'application/json' }), `TradePulse_Vault_${todayISO()}.tpvault`); else showToast('No encrypted vault found.', 'error'); }, onExportCsv: () => downloadCsv(`TradePulse_Sales_${todayISO()}.csv`, ['Date', 'Customer', 'Item', 'Qty', 'Rate', 'Value', 'Profit'], data.allEnrichedSales.map(s => [s.date, s.customer, s.item, s.qty, s.sRate, s.saleValue, s.totalProfit])), onChangePassword: handleChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud: verifyCloudConnection, onPullNow: async () => { const rp = await pullEncryptedCloud(vaultPassRef.current, null, true); if (rp) { const merged = mergeLedgersByRecord(ledgerRef.current, rp); commitLedger(merged, false); showToast('Pulled & merged cloud vault!'); } else showToast('Cloud vault already up to date.'); }, onPushNow: async () => { await flushLocalSnapshot(true); showToast('Pushed encrypted vault to cloud!'); }, onDeleteCloud: deleteCloudVault, showToast })
   ];
-  return h('div', { className: 'tp-desk-bg min-h-screen' },
-    !isDesktop && h(MobileEmeraldShell, { tab, setTab, selectedFY, setSelectedFY: pickFY, targets, availableFYs, data, openQuick, openReceipt: setReceiptSaleId, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow: lockVaultNow, onPanicWipe: guardedWipe, undoRedo: undoRedoBtns, theme, onToggleTheme: toggleTheme },
-        ...tabViews
-    ),
+  return h(React.Fragment, null,
+    !isDesktop && h(MobileEmeraldShell, { tab, setTab, selectedFY, setSelectedFY: pickFY, availableFYs, targets, data, openQuick, openReceipt: setReceiptSaleId, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow: lockVaultNow, onPanicWipe: guardedWipe, undoRedo: undoRedoBtns, theme, onToggleTheme: toggleTheme }, ...tabViews),
     isDesktop && h('div', { className: 'w-full max-w-none px-3 sm:px-5 lg:px-6 py-5 space-y-5' },
       h('header', { className: 'tp-card border border-[#E4E1D8] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3' },
         h('div', { className: 'flex items-center gap-3' },
