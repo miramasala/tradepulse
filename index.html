@@ -1418,6 +1418,8 @@ const Volume2 = makeIcon(['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.0
 const VolumeX = makeIcon(['M11 5L6 9H2v6h4l5 4V5z', 'm23 9-6 6', 'm17 9 6 6']);
 const Sun = makeIcon([['circle', { cx: 12, cy: 12, r: 4 }], 'M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2', 'm6.34 17.66-1.41 1.41', 'm19.07 4.93-1.41 1.41']);
 const Moon = makeIcon(['M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z']);
+const Eye = makeIcon(['M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z', ['circle', { cx: 12, cy: 12, r: 3 }]]);
+const EyeOff = makeIcon(['M9.88 9.88a3 3 0 1 0 4.24 4.24', 'M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68', 'M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61', 'm2 2 20 20']);
 
 const BTN = {
   primary: 'tp-btn bg-gradient-to-r from-[#0F3D31] via-[#116D51] to-[#178A67] text-white font-semibold shadow-xs',
@@ -4392,9 +4394,13 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
   );
 }
 
-function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddParty, onDeleteParty, onExportJson, onExportEncryptedVault, onExportCsv, onChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud, onPullNow, onPushNow, onDeleteCloud, showToast }) {
+function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddParty, onDeleteParty, onExportJson, onExportEncryptedVault, onExportCsv, onChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud, onPullNow, onPushNow, onDeleteCloud, onVerifyPassphrase, showToast }) {
   const [role, setRole] = useState('CUSTOMER'), [name, setName] = useState(''), [mark, setMark] = useState(''), [brok, setBrok] = useState('1');
   const [newPass, setNewPass] = useState(''), [passMsg, setPassMsg] = useState('');
+  const [cloudRevealed, setCloudRevealed] = useState(false);
+  const [revealPromptOpen, setRevealPromptOpen] = useState(false);
+  const [revealPassInput, setRevealPassInput] = useState('');
+  const [revealErr, setRevealErr] = useState('');
   const [cloudDraft, setCloudDraft] = useState(() => ({
     provider: cloudSyncCfg?.provider || TP_CONFIG.DEFAULT_CLOUD.provider,
     url: cloudSyncCfg?.url || TP_CONFIG.DEFAULT_CLOUD.url,
@@ -4442,6 +4448,34 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
   const isFirebase = (cloudDraft.provider || 'FIREBASE') === 'FIREBASE';
   const connected = cloudStatus?.state === 'CONNECTED';
   const checking = cloudStatus?.state === 'CHECKING';
+  const hasSavedCloud = Boolean((cloudDraft.url || '').trim() || (cloudDraft.vaultId || '').trim());
+  const maskText = (str, seed = '••••') => (str ? '•'.repeat(Math.min(28, Math.max(10, String(str).length))) : seed);
+  const maskedStatusDetail = !cloudRevealed && cloudDraft.vaultId && cloudStatus?.detail
+    ? String(cloudStatus.detail).replaceAll(cloudDraft.vaultId, '••••••••••••')
+    : cloudStatus?.detail;
+
+  const handleEyeToggle = () => {
+    if (cloudRevealed) {
+      setCloudRevealed(false);
+      return;
+    }
+    setRevealPassInput('');
+    setRevealErr('');
+    setRevealPromptOpen(true);
+  };
+
+  const confirmReveal = e => {
+    e.preventDefault();
+    const ok = onVerifyPassphrase ? onVerifyPassphrase(revealPassInput) : Boolean(revealPassInput);
+    if (!ok) {
+      setRevealErr('Incorrect vault passphrase.');
+      return;
+    }
+    setCloudRevealed(true);
+    setRevealPromptOpen(false);
+    setRevealPassInput('');
+    setRevealErr('');
+  };
 
   return h('div', { className: 'space-y-4 tp-page-in' },
     h(MonthlyTargetsCard, { targets, setTargets, fy: selectedFY }),
@@ -4476,9 +4510,10 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
                 ? h('span', { className: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[11px] font-bold' }, 'Verifying…')
                 : h('span', { className: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4F2EC] text-[#6E6D68] border border-[#E4E1D8] text-[11px] font-bold' }, '✕ Not Connected')
           ),
-          h('div', { className: 'text-[11px] text-[#6E6D68]' }, cloudStatus?.detail || 'Encrypts with AES-256-GCM in your browser before syncing across phone & desktop.')
+          h('div', { className: 'text-[11px] text-[#6E6D68]' }, maskedStatusDetail || 'Encrypts with AES-256-GCM in your browser before syncing across phone & desktop.')
         ),
         h('div', { className: 'flex items-center gap-2' },
+          h('button', { type: 'button', onClick: handleEyeToggle, title: cloudRevealed ? 'Hide Cloud Credentials' : 'Reveal Cloud Credentials (Password Required)', 'aria-label': cloudRevealed ? 'Hide Cloud Credentials' : 'Reveal Cloud Credentials', className: `px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 ${BTN.ghost}` }, cloudRevealed ? h(EyeOff, { className: 'w-3.5 h-3.5' }) : h(Eye, { className: 'w-3.5 h-3.5' }), cloudRevealed ? 'Hide' : 'Show'),
           h('button', { type: 'button', onClick: onPullNow, className: `px-3 py-1.5 rounded-xl ${BTN.ghost}` }, 'Pull Cloud'),
           h('button', { type: 'button', onClick: onPushNow, className: `px-3 py-1.5 rounded-xl ${BTN.ghost}` }, 'Push Cloud')
         )
@@ -4490,13 +4525,13 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
       }),
       isFirebase
         ? h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5' },
-            h('input', { type: 'url', value: cloudDraft.url, onChange: e => setCloudDraft(p => ({ ...p, url: e.target.value })), placeholder: 'https://your-project-default-rtdb.firebaseio.com', className: 'sm:col-span-2 bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none' }),
-            h('input', { type: 'text', value: cloudDraft.vaultId, onChange: e => setCloudDraft(p => ({ ...p, vaultId: e.target.value })), placeholder: 'Vault Sync ID (e.g. my-vault-id)', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' })
+            h('input', { type: cloudRevealed ? 'url' : 'text', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.url : (cloudDraft.url ? 'x7#kP9@mL2!qR5$vN8&tW4*zB6^cD' : ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, url: e.target.value })), placeholder: 'https://your-project-default-rtdb.firebaseio.com', className: `sm:col-span-2 bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none ${!cloudRevealed && cloudDraft.url ? 'font-mono tracking-widest text-[#8A8880] select-none' : ''}` }),
+            h('input', { type: cloudRevealed ? 'text' : 'password', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.vaultId : maskText(cloudDraft.vaultId, ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, vaultId: e.target.value })), placeholder: 'Vault Sync ID (e.g. my-vault-id)', className: `bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none ${!cloudRevealed && cloudDraft.vaultId ? 'tracking-widest text-[#8A8880] select-none' : ''}` })
           )
         : h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5' },
-            h('input', { type: 'url', value: cloudDraft.url, onChange: e => setCloudDraft(p => ({ ...p, url: e.target.value })), placeholder: 'https://xxxx.supabase.co', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none' }),
-            h('input', { type: 'password', value: cloudDraft.anonKey, onChange: e => setCloudDraft(p => ({ ...p, anonKey: e.target.value })), placeholder: 'Supabase publishable / anon key', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none' }),
-            h('input', { type: 'text', value: cloudDraft.vaultId, onChange: e => setCloudDraft(p => ({ ...p, vaultId: e.target.value })), placeholder: 'Vault Sync ID', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' })
+            h('input', { type: cloudRevealed ? 'url' : 'text', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.url : (cloudDraft.url ? 'x7#kP9@mL2!qR5$vN8&tW4' : ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, url: e.target.value })), placeholder: 'https://xxxx.supabase.co', className: `bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none ${!cloudRevealed && cloudDraft.url ? 'font-mono tracking-widest text-[#8A8880] select-none' : ''}` }),
+            h('input', { type: cloudRevealed ? 'text' : 'password', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.anonKey : maskText(cloudDraft.anonKey, ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, anonKey: e.target.value })), placeholder: 'Supabase publishable / anon key', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none' }),
+            h('input', { type: cloudRevealed ? 'text' : 'password', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.vaultId : maskText(cloudDraft.vaultId, ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, vaultId: e.target.value })), placeholder: 'Vault Sync ID', className: `bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none ${!cloudRevealed && cloudDraft.vaultId ? 'tracking-widest text-[#8A8880] select-none' : ''}` })
           ),
       h('div', { className: 'flex flex-wrap items-center justify-between gap-2 pt-1' },
         h('label', { className: 'flex items-center gap-2 cursor-pointer font-semibold text-[#4A4945]' }, h('input', { type: 'checkbox', checked: cloudDraft.autoSync, onChange: e => setCloudDraft(p => ({ ...p, autoSync: e.target.checked })), className: 'tp-chk' }), 'Auto-pull on unlock & auto-push on save'),
@@ -4505,7 +4540,25 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
           h('button', { type: 'submit', disabled: checking, className: `px-4 py-2 rounded-xl ${BTN.primary}` }, checking ? 'Connecting…' : 'Save & Verify Cloud')
         )
       ),
-      cloudStatus?.detail && h('div', { className: `p-2.5 rounded-xl text-[11px] font-semibold border ${cloudStatus.state === 'ERROR' ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B42318]' : cloudStatus.state === 'CONNECTED' ? 'bg-[#EBF5F1] border-[#CBE5DB] text-[#116D51]' : 'bg-[#FAF9F6] border-[#E4E1D8] text-[#4A4945]'}` }, cloudStatus.detail)
+      maskedStatusDetail && h('div', { className: `p-2.5 rounded-xl text-[11px] font-semibold border ${cloudStatus.state === 'ERROR' ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B42318]' : cloudStatus.state === 'CONNECTED' ? 'bg-[#EBF5F1] border-[#CBE5DB] text-[#116D51]' : 'bg-[#FAF9F6] border-[#E4E1D8] text-[#4A4945]'}` }, maskedStatusDetail)
+    ),
+    revealPromptOpen && ReactDOM.createPortal(
+      h('div', { style: { position: 'fixed', inset: 0, zIndex: 9998 }, className: 'bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4', onClick: () => setRevealPromptOpen(false) },
+        h('form', { onClick: e => e.stopPropagation(), onSubmit: confirmReveal, className: 'bg-white rounded-2xl w-full max-w-sm p-5 space-y-3.5 shadow-2xl border border-[#E4E1D8] tp-modal-spring text-xs' },
+          h('div', { className: 'flex items-center justify-between pb-2 border-b border-[#EFECE6]' },
+            h('span', { className: 'font-extrabold text-sm text-[#141514]' }, 'Enter Vault Passphrase'),
+            h('button', { type: 'button', onClick: () => setRevealPromptOpen(false), className: 'p-1 rounded-lg bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
+          ),
+          h('div', { className: 'text-[#6E6D68]' }, 'Verify your vault passphrase to reveal and edit your Cloud URL and Vault Sync ID.'),
+          h('input', { type: 'password', autoFocus: true, required: true, value: revealPassInput, onChange: e => { setRevealPassInput(e.target.value); setRevealErr(''); }, placeholder: 'Enter your vault passphrase…', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' }),
+          revealErr && h('div', { className: 'text-[11px] font-bold text-[#B42318]' }, revealErr),
+          h('div', { className: 'flex justify-end gap-2 pt-1' },
+            h('button', { type: 'button', onClick: () => setRevealPromptOpen(false), className: `px-3.5 py-2 rounded-xl ${BTN.ghost}` }, 'Cancel'),
+            h('button', { type: 'submit', className: `px-4 py-2 rounded-xl ${BTN.primary}` }, 'Reveal')
+          )
+        )
+      ),
+      document.body
     ),
     h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-4' },
       h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3 text-xs' },
@@ -5956,11 +6009,7 @@ function App() {
       h('div', { className: 'tp-auth-pointer', 'aria-hidden': 'true' }),
       h('div', { className: 'relative z-10 w-full max-w-md space-y-5 tp-modal-spring' },
         h('div', { className: 'flex items-center justify-between' },
-          h('div', { className: 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] text-white/75' },
-            h('span', { className: 'w-2 h-2 rounded-full bg-[#00F5A0] animate-pulse' }),
-            h('span', null, 'AES-256-GCM • 150s Auto-Lock'),
-            h('button', { type: 'button', onClick: guardedWipe, 'aria-label': 'Status', className: 'ml-0.5 text-white/40 hover:text-white/80 leading-none' }, '•')
-          ),
+          h('button', { type: 'button', onClick: guardedWipe, 'aria-label': 'Status', className: 'w-6 h-6 rounded-full bg-white/[0.06] border border-white/10 text-white/40 hover:text-white/80 flex items-center justify-center leading-none' }, '•'),
           h('button', { type: 'button', onClick: handleSecretPillTap, className: 'px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-white/80 select-none' }, 'IN • ₹ INR')
         ),
         h('div', { className: 'text-center space-y-1.5 pt-1' },
@@ -6093,7 +6142,7 @@ function App() {
     tab === 'KHATA' && h(PartyCashKhataView, { data, selectedFY, khataFocus, onClearFocus: () => setKhataFocus(null), onQuick: openQuick, onDeleteBank: delBank, showToast }),
     tab === 'BANK' && h(BankExpensesView, { data, selectedFY, onQuick: openQuick, onDeleteBank: delBank, onDeleteExpense: delExp, onImportBankFiles: handleImportFiles, showToast }),
     tab === 'TALLY' && h(TallyOutstandingView, { data, onImportFiles: handleImportFiles, importHistory, onRollbackImport: rollbackImportBatch, onPurgeAllImported: purgeAllImportedData, purgeProgress, dedupPrompt, onResolveDedup: resolveDedupPrompt, onCloseDedup: () => setDedupPrompt(null), onClearOutstanding: () => commitLedger(pr => ({ ...pr, outstanding: [] })), onSetManualOs: setManualPartyOs, showToast }),
-    tab === 'MASTERS' && h(MastersBackupView, { targets, setTargets, selectedFY, masters: data.masters, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), onDeleteParty: (r, name) => delGate(`${r}:${name}`, name, () => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; return { ...pr, masters: { ...(pr.masters || {}), [k]: (pr.masters?.[k] || []).filter(x => normKey(x.name) !== normKey(name)) } }; })), onExportJson: () => triggerSafeDownload(new Blob([JSON.stringify(ledgerRef.current, null, 2)], { type: 'application/json' }), `TradePulse_Backup_${todayISO()}.json`), onExportEncryptedVault: async () => { const env = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; if (env) triggerSafeDownload(new Blob([env], { type: 'application/json' }), `TradePulse_Vault_${todayISO()}.tpvault`); else showToast('No encrypted vault found.', 'error'); }, onExportCsv: () => downloadCsv(`TradePulse_Sales_${todayISO()}.csv`, ['Date', 'Customer', 'Item', 'Qty', 'Rate', 'Value', 'Profit'], data.allEnrichedSales.map(s => [s.date, s.customer, s.item, s.qty, s.sRate, s.saleValue, s.totalProfit])), onChangePassword: handleChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud: verifyCloudConnection, onPullNow: async () => { const rp = await pullEncryptedCloud(vaultPassRef.current, null, true); if (rp) { const merged = mergeLedgersByRecord(ledgerRef.current, rp); commitLedger(merged, false); showToast('Pulled & merged cloud vault!'); } else showToast('Cloud vault already up to date.'); }, onPushNow: async () => { await flushLocalSnapshot(true); showToast('Pushed encrypted vault to cloud!'); }, onDeleteCloud: deleteCloudVault, showToast })
+    tab === 'MASTERS' && h(MastersBackupView, { targets, setTargets, selectedFY, masters: data.masters, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), onDeleteParty: (r, name) => delGate(`${r}:${name}`, name, () => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; return { ...pr, masters: { ...(pr.masters || {}), [k]: (pr.masters?.[k] || []).filter(x => normKey(x.name) !== normKey(name)) } }; })), onExportJson: () => triggerSafeDownload(new Blob([JSON.stringify(ledgerRef.current, null, 2)], { type: 'application/json' }), `TradePulse_Backup_${todayISO()}.json`), onExportEncryptedVault: async () => { const env = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; if (env) triggerSafeDownload(new Blob([env], { type: 'application/json' }), `TradePulse_Vault_${todayISO()}.tpvault`); else showToast('No encrypted vault found.', 'error'); }, onExportCsv: () => downloadCsv(`TradePulse_Sales_${todayISO()}.csv`, ['Date', 'Customer', 'Item', 'Qty', 'Rate', 'Value', 'Profit'], data.allEnrichedSales.map(s => [s.date, s.customer, s.item, s.qty, s.sRate, s.saleValue, s.totalProfit])), onChangePassword: handleChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud: verifyCloudConnection, onPullNow: async () => { const rp = await pullEncryptedCloud(vaultPassRef.current, null, true); if (rp) { const merged = mergeLedgersByRecord(ledgerRef.current, rp); commitLedger(merged, false); showToast('Pulled & merged cloud vault!'); } else showToast('Cloud vault already up to date.'); }, onPushNow: async () => { await flushLocalSnapshot(true); showToast('Pushed encrypted vault to cloud!'); }, onDeleteCloud: deleteCloudVault, onVerifyPassphrase: p => Boolean(vaultPassRef.current && String(p || '').trim() === vaultPassRef.current), showToast })
   ];
   return h(React.Fragment, null,
     !isDesktop && h(MobileEmeraldShell, { tab, setTab, selectedFY, setSelectedFY: pickFY, availableFYs, targets, data, openQuick, openReceipt: setReceiptSaleId, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow: lockVaultNow, onPanicWipe: guardedWipe, undoRedo: undoRedoBtns, theme, onToggleTheme: toggleTheme }, ...tabViews),
