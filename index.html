@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="referrer" content="no-referrer" />
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'" />
-<title>MIRA TUTORIALS</title>
+<title>TradePulse ERP — Mandi & CB Ledger</title>
 <!-- NOTE: For production or competition submission, bundle React, ReactDOM, and Tailwind locally via Vite/esbuild instead of loading from external CDNs. -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script crossorigin="anonymous" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
@@ -87,10 +87,43 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 .tp-confirm-bd{animation:tpBackdropFade 160ms both}
 .tp-confirm{animation:tpModalSettle 220ms var(--tp-ease-out) both}
 .tp-swipe{touch-action:pan-y}
-@media(prefers-reduced-motion:reduce){.tp-od-s,.tp-tw{transition:none}}
-.tp-fluid .flex{flex-wrap:wrap}
-.tp-fluid *{min-width:0}
-html,body{overflow-x:clip;max-width:100vw}
+@keyframes tpCircleReveal{0%{clip-path:circle(18% at 50% 42%);opacity:.4;transform:scale(.96)}100%{clip-path:circle(135% at 50% 42%);opacity:1;transform:scale(1)}}
+@keyframes tpElasticSnap{0%{opacity:0;transform:translateY(14px) scale(.96)}60%{opacity:1;transform:translateY(-3px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tpMoneyWaveA{0%{transform:translate3d(-12%,0,0) rotate(0deg) scale(1)}50%{transform:translate3d(10%,6%,0) rotate(180deg) scale(1.08)}100%{transform:translate3d(-12%,0,0) rotate(360deg) scale(1)}}
+@keyframes tpMoneyWaveB{0%{transform:translate3d(10%,-4%,0) rotate(360deg) scale(1.05)}50%{transform:translate3d(-12%,5%,0) rotate(180deg) scale(.96)}100%{transform:translate3d(10%,-4%,0) rotate(0deg) scale(1.05)}}
+@keyframes tpMoneyFlowSheen{0%{transform:translate3d(-40%,0,0) skewX(-18deg);opacity:.12}50%{transform:translate3d(40%,0,0) skewX(-18deg);opacity:.26}100%{transform:translate3d(-40%,0,0) skewX(-18deg);opacity:.12}}
+@keyframes tpBarShimmer{0%{transform:translateX(-120%)}100%{transform:translateX(220%)}}
+.tp-table-scroll thead tr{background:linear-gradient(90deg,#F1EFE7 0%,#EBF5F1 50%,#FAF6EA 100%);background-size:200% 100%;animation:tpGradientFlow 12s ease infinite}
+.tp-table-scroll tbody tr{position:relative;transition:transform 260ms var(--tp-spring),background 220ms ease,box-shadow 220ms ease}
+.tp-table-scroll tbody tr:hover{background:linear-gradient(90deg,rgba(235,245,241,.92) 0%,rgba(255,255,255,.98) 50%,rgba(254,243,199,.65) 100%)!important;box-shadow:inset 3px 0 0 #116D51,0 6px 18px -10px rgba(17,109,81,.24)}
+.tp-bar-live{position:relative;overflow:hidden;background-size:220% 100%;animation:tpGradientFlow 6s ease infinite;transition:width 700ms var(--tp-ease-out),filter 220ms ease,box-shadow 220ms ease}
+.tp-bar-live::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.45) 50%,transparent 100%);transform:translateX(-120%);pointer-events:none}
+.tp-bar-live:hover::after,button:hover .tp-bar-live::after,.group:hover .tp-bar-live::after{animation:tpBarShimmer 900ms var(--tp-ease-out) both}
+.tp-bar-pos{background:linear-gradient(90deg,#065F46 0%,#116D51 40%,#10D98E 75%,#34D399 100%);box-shadow:0 0 12px -4px rgba(16,217,142,.55)}
+.tp-bar-neg{background:linear-gradient(90deg,#7A271A 0%,#B42318 45%,#F43F5E 85%,#FB7185 100%);box-shadow:0 0 12px -4px rgba(244,63,94,.5)}
+.tp-svg-bar{transition:transform 280ms var(--tp-spring),filter 220ms ease;transform-box:fill-box;transform-origin:bottom center}
+.tp-svg-bar:hover{filter:brightness(1.16) drop-shadow(0 0 6px rgba(16,217,142,.5));transform:scaleY(1.06)}
+.tp-emerald-wave{position:relative;overflow:hidden;background:linear-gradient(155deg,#071914 0%,#0E2E25 46%,#0A231C 100%);isolation:isolate}
+.tp-emerald-wave::before,.tp-emerald-wave::after{content:"";position:absolute;left:-45%;right:-45%;height:220%;border-radius:42% 58% 54% 46%/48% 42% 58% 52%;pointer-events:none;z-index:0;will-change:transform}
+.tp-emerald-wave::before{top:38%;background:radial-gradient(circle at 38% 35%,rgba(16,217,142,.28) 0%,rgba(17,109,81,.22) 48%,transparent 76%);animation:tpMoneyWaveA 19s ease-in-out infinite}
+.tp-emerald-wave::after{top:52%;border-radius:55% 45% 42% 58%/46% 56% 44% 54%;background:radial-gradient(circle at 62% 30%,rgba(52,211,153,.24) 0%,rgba(6,95,70,.32) 52%,transparent 80%);animation:tpMoneyWaveB 25s ease-in-out infinite}
+.tp-emerald-wave-sheen{position:absolute;inset:0;pointer-events:none;z-index:0;background:linear-gradient(90deg,transparent 0%,rgba(16,217,142,.14) 50%,transparent 100%);will-change:transform,opacity;animation:tpMoneyFlowSheen 14s ease-in-out infinite}
+.tp-emerald-wave>*:not(.tp-emerald-wave-sheen){position:relative;z-index:1}
+.tp-circle-reveal{animation:tpCircleReveal 560ms var(--tp-ease-out) both}
+.tp-elastic-snap{animation:tpElasticSnap 460ms var(--tp-spring) both}
+.tp-ring-stage{perspective:900px}
+.tp-ring-card{transition:transform 420ms var(--tp-spring),opacity 280ms ease,box-shadow 280ms ease;transform-style:preserve-3d;will-change:transform}
+.tp-ring-dot{width:6px;height:6px;border-radius:9999px;background:rgba(255,255,255,.32);transition:width 320ms var(--tp-spring),background-color 240ms ease}
+.tp-ring-dot.is-active{width:20px;background:#10D98E}
+[data-theme="dark"] body,[data-theme="dark"] .tp-desk-bg{background:#090C0B!important;color:#F1F5F4!important}
+[data-theme="dark"] .tp-card{background:linear-gradient(145deg,#111816 0%,#151E1B 100%)!important;border-color:#23312C!important;color:#F1F5F4!important}
+[data-theme="dark"] .tp-table-scroll{background:#111816!important;border-color:#23312C!important}
+[data-theme="dark"] .tp-table-scroll thead tr{background:linear-gradient(90deg,#151E1B 0%,#182621 100%)!important;color:#9CA3AF!important}
+[data-theme="dark"] .tp-table-scroll tbody tr:hover{background:rgba(16,217,142,.08)!important}
+@page{size:A4;margin:10mm}
+@page thermal{size:80mm auto;margin:2mm}
+@media print{.tp-thermal-print{page:thermal;max-width:76mm!important;padding:2mm!important}}
+@media(prefers-reduced-motion:reduce){.tp-od-s,.tp-tw,.tp-circle-reveal,.tp-elastic-snap,.tp-ring-card,.tp-emerald-wave::before,.tp-emerald-wave::after,.tp-emerald-wave-sheen,.tp-bar-live,.tp-table-scroll thead tr{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body class="bg-[#F7F6F2] text-[#141514] antialiased selection:bg-[#116D51]/15 selection:text-[#116D51]">
@@ -101,14 +134,6 @@ html,body{overflow-x:clip;max-width:100vw}
 // @ts-check
 (() => {
 'use strict';
-
-/**
- * @typedef {'BILL' | 'CB' | 'ZERO'} BillMode
- * @typedef {{ id?: string, date: string, voucherNo?: string, billType: BillMode, customer: string, item: string, lotName?: string, mark?: string, qty: number, saleRate: number, baseSaleValue?: number, saleValue?: number, billAmount?: number, majuri?: number, matchedPurchaseId?: string, supplier?: string, purchaseRate?: number, brokeragePct?: number, kasarDeduction?: number, returnedQty?: number, manualLock?: boolean }} SaleRow
- * @typedef {{ id?: string, date: string, voucherNo?: string, billType: BillMode, supplier: string, item: string, lotName?: string, mark?: string, totalQty: number, supplierQty?: number, rate: number, baseCost?: number, totalCost?: number, billAmount?: number, majuri?: number, brokeragePct?: number }} PurchaseRow
- * @typedef {{ id?: string, date: string, party: string, partyRole: 'CUSTOMER' | 'SUPPLIER', type: 'RECEIPT' | 'PAYMENT', billType: BillMode, source?: string, amount: number }} BankEntry
- * @typedef {{ id?: string, date: string, category: string, note?: string, amount: number }} ExpenseRow
- */
 
 // ==== MODULE: RUNTIME HARDENING & POINTER AURA ====
 if (typeof window.__REACT_DEVTOOLS_GLOBAL_HOOK__ !== 'undefined') {
@@ -166,7 +191,7 @@ const TP_CONFIG = Object.freeze({
   MAX_IMPORT_BYTES: 50 * 1024 * 1024,
   MAX_LINE_LEN: 10000,
   MAX_ROWS: 250000,
-  IDLE_LOCK_MS: 120000,
+  IDLE_LOCK_MS: 150000,
   BROK_OPTS: [0, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3]
 });
 
@@ -246,9 +271,53 @@ const UpperInput = ({ value, onChange, className = '', style = {}, ...rest }) =>
     className: `${className} uppercase`.trim(),
     style: { ...style, textTransform: 'uppercase' }
   });
+
 // ==== MODULE: WEB CRYPTO VAULT & 2-OF-3 PHONE RECOVERY ====
+const TP_IDB = {
+  dbName: 'tradepulse_vault_db',
+  storeName: 'vaults',
+  async open() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB unavailable'));
+      const req = indexedDB.open(this.dbName, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(this.storeName)) {
+          req.result.createObjectStore(this.storeName);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  async get(key) {
+    try {
+      const db = await this.open();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(this.storeName, 'readonly');
+        const r = tx.objectStore(this.storeName).get(key);
+        r.onsuccess = () => resolve(r.result ?? null);
+        r.onerror = () => reject(r.error);
+      });
+    } catch (_) { return null; }
+  },
+  async set(key, val) {
+    try {
+      const db = await this.open();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(this.storeName, 'readwrite');
+        const r = tx.objectStore(this.storeName).put(val, key);
+        r.onsuccess = () => resolve();
+        r.onerror = () => reject(r.error);
+      });
+      return true;
+    } catch (_) { return false; }
+  }
+};
+
 const TP_Crypto = {
   ITERATIONS: 600000,
+  _keyCache: null,
+  clearKeyCache() { TP_Crypto._keyCache = null; },
   assertCryptoAvailable() {
     if (!globalThis.crypto?.subtle) throw new Error('Web Crypto unavailable. Open TradePulse over https:// or http://localhost so encryption can protect your vault.');
   },
@@ -392,7 +461,6 @@ const TP_Math = {
       }
       return `${yy}-${mm}-${dd}`;
     }
-    // Reject partial dates like "2024" or "Jan 2024" instead of silently defaulting to today
     if (/^\d{4}$/.test(s) || /^[A-Za-z]{3,9}\s+\d{4}$/.test(s)) {
       tpDebugStore.push('DATE_PARSE', 'Partial date rejected', s);
       return '';
@@ -462,6 +530,59 @@ function computeLedgerDigest(ledger, phoneHints = []) {
   mix(JSON.stringify(ledger?.settings || {}));
   phoneHints.forEach(mix);
   return h.toString(36);
+}
+
+// ==== MODULE: RECORD-LEVEL CLOUD MERGE ====
+function mergeArrayById(localArr = [], remoteArr = [], keyFn = r => r?.id, tombstones = {}) {
+  const map = new Map();
+  const isDeleted = (k, rec) => {
+    const delAt = tombstones?.[k];
+    if (!delAt) return false;
+    const recAt = String(rec?.updatedAt || rec?._updatedAt || rec?.date || '');
+    return String(delAt) >= recAt;
+  };
+  const pick = (a, b) => {
+    const ta = String(a?.updatedAt || a?._updatedAt || a?.date || '');
+    const tb = String(b?.updatedAt || b?._updatedAt || b?.date || '');
+    return tb >= ta ? b : a;
+  };
+  (Array.isArray(localArr) ? localArr : []).forEach(r => {
+    const k = keyFn(r);
+    if (!k || isDeleted(k, r)) return;
+    map.set(k, r);
+  });
+  (Array.isArray(remoteArr) ? remoteArr : []).forEach(r => {
+    const k = keyFn(r);
+    if (!k || isDeleted(k, r)) return;
+    map.set(k, map.has(k) ? pick(map.get(k), r) : r);
+  });
+  return [...map.values()];
+}
+
+function mergeLedgersByRecord(localLedger, remoteLedger) {
+  const l = localLedger || tpEmptyLedger();
+  const r = remoteLedger || tpEmptyLedger();
+  const tombstones = { ...(l.tombstones || {}), ...(r.tombstones || {}) };
+  const merged = {
+    sales: mergeArrayById(l.sales, r.sales, x => x?.id, tombstones),
+    purchases: mergeArrayById(l.purchases, r.purchases, x => x?.id, tombstones),
+    bankEntries: mergeArrayById(l.bankEntries, r.bankEntries, x => x?.id, tombstones),
+    expenses: mergeArrayById(l.expenses, r.expenses, x => x?.id, tombstones),
+    outstanding: mergeArrayById(l.outstanding, r.outstanding, x => x?.id || `${normKey(x?.party)}|${x?.kind}|${x?.billNo || ''}`, tombstones),
+    tombstones,
+    auditLog: [...(l.auditLog || []), ...(r.auditLog || [])].slice(-200),
+    masters: {
+      customers: mergeArrayById(l.masters?.customers, r.masters?.customers, x => normKey(x?.name), tombstones),
+      suppliers: mergeArrayById(l.masters?.suppliers, r.masters?.suppliers, x => normKey(x?.name), tombstones)
+    },
+    settings: {
+      ...(l.settings || {}),
+      ...(r.settings || {}),
+      targets: { ...(l.settings?.targets || {}), ...(r.settings?.targets || {}) },
+      extraFYs: [...new Set([...(l.settings?.extraFYs || []), ...(r.settings?.extraFYs || [])])]
+    }
+  };
+  return merged;
 }
 
 // ==== MODULE: FIFO MATCHING, ENRICHMENT & PROFIT INTEGRITY ENGINE ====
@@ -731,8 +852,6 @@ const TP_SelfTest = {
   run() {
     const results = [];
     const assert = (name, cond, detail = '') => results.push({ name, pass: Boolean(cond), detail: cond ? 'OK' : detail });
-
-    // 1. TP_Math tests
     assert('parseDateAny handles ISO', TP_Math.parseDateAny('2026-12-19', false) === '2026-12-19');
     assert('parseDateAny handles DD-Mon-YYYY', TP_Math.parseDateAny('19-Dec-2026', false) === '2026-12-19');
     assert('parseDateAny rejects partial year', TP_Math.parseDateAny('2024', false) === '');
@@ -740,27 +859,19 @@ const TP_SelfTest = {
     assert('getIndianFY maps Apr to new FY', TP_Math.getIndianFY('2026-04-01') === '2026-27');
     assert('getIndianFY maps Mar to prev FY', TP_Math.getIndianFY('2026-03-31') === '2025-26');
     assert('fmtINR rounds to nearest rupee', TP_Math.fmtINR(26460.6) === '₹26,461');
-
-    // 2. TP_Engine FIFO matching & profit math tests
     const pSample = [{ id: 'p1', date: '2026-04-10', supplier: 'SUP A', item: 'CLOVES', totalQty: 100, rate: 500, billType: 'BILL', billAmount: 50000 }];
     const sSample = [{ id: 's1', date: '2026-04-12', customer: 'CUST A', item: 'CLOVES', qty: 40, saleRate: 550, billType: 'CB', billAmount: 10000, brokeragePct: 1 }];
     const patches = TP_Engine.computeAutoMatchPatches(sSample, pSample);
     assert('FIFO auto-match links unlinked sale', patches.length === 1 && patches[0].patch.matchedPurchaseId === 'p1', JSON.stringify(patches));
-
     const ep = TP_Engine.enrichPurchases(pSample, [{ ...sSample[0], matchedPurchaseId: 'p1' }], { customers: [], suppliers: [] });
     assert('enrichPurchases computes remaining stock', ep[0].liveRemainingKg === 60 && ep[0].soldQty === 40, `got ${ep[0].liveRemainingKg}`);
-
     const es = TP_Engine.enrichSales([{ ...sSample[0], matchedPurchaseId: 'p1' }], ep, { customers: [], suppliers: [] });
-    // Spread = (550 - 500) * 40 = 2000; Brokerage = 1% of (40 * 500) = 200; Total Profit = 2200
     assert('enrichSales computes spread + dalali profit', es[0].spread === 2000 && es[0].brokerage === 200 && es[0].totalProfit === 2200, `got ${es[0].totalProfit}`);
     assert('enrichSales splits CB bill/cash correctly', es[0].billComponent === 10000 && es[0].cashComponent === 12000, `got ${es[0].cashComponent}`);
-
-    // 3. TP_Dedup fingerprinting tests
     const dupRes = TP_Dedup.detect([sSample[0]], sSample, 'SALE');
     assert('TP_Dedup catches exact duplicate sale', dupRes.duplicates.length === 1 && dupRes.unique.length === 0);
     const uniqRes = TP_Dedup.detect([{ ...sSample[0], qty: 45 }], sSample, 'SALE');
     assert('TP_Dedup allows distinct quantity sale', uniqRes.unique.length === 1 && uniqRes.duplicates.length === 0);
-
     const passed = results.filter(r => r.pass).length;
     return { passed, failed: results.length - passed, total: results.length, results };
   }
@@ -937,22 +1048,12 @@ function parseTabularDealsOrBank(rt, fh = '') {
   return out;
 }
 
-// Inline Web Worker offloader for large CSV/TSV files (>1MB) so the UI thread never freezes
 const S = (...a) => new Set(a);
 const _LOCAL_SETS = {
-  VOUCHER: S('VOUCHER'),
-  DATE: S('DATE', 'EFFECTIVEDATE', 'VOUCHERDATE'),
-  VTYPE: S('VOUCHERTYPENAME', 'VOUCHERTYPE', 'VCHTYPE'),
-  PARTY: S('PARTYLEDGERNAME', 'PARTYNAME', 'BASICBUYERNAME', 'CONSIGNEEMAILINGNAME'),
-  LEDGER_NAME: S('LEDGERNAME'),
-  VNO: S('VOUCHERNUMBER', 'REFERENCE', 'VCHNO'),
-  ITEM: S('STOCKITEMNAME', 'ITEMNAME', 'NAME'),
-  QTY: S('ACTUALQTY', 'BILLEDQTY', 'QTY'),
-  RATE: S('RATE'),
-  AMOUNT: S('AMOUNT'),
-  IS_PARTY: S('ISPARTYLEDGER'),
-  IS_CANCELLED: S('ISCANCELLED'),
-  IS_OPTIONAL: S('ISOPTIONAL'),
+  VOUCHER: S('VOUCHER'), DATE: S('DATE', 'EFFECTIVEDATE', 'VOUCHERDATE'), VTYPE: S('VOUCHERTYPENAME', 'VOUCHERTYPE', 'VCHTYPE'),
+  PARTY: S('PARTYLEDGERNAME', 'PARTYNAME', 'BASICBUYERNAME', 'CONSIGNEEMAILINGNAME'), LEDGER_NAME: S('LEDGERNAME'), VNO: S('VOUCHERNUMBER', 'REFERENCE', 'VCHNO'),
+  ITEM: S('STOCKITEMNAME', 'ITEMNAME', 'NAME'), QTY: S('ACTUALQTY', 'BILLEDQTY', 'QTY'), RATE: S('RATE'), AMOUNT: S('AMOUNT'),
+  IS_PARTY: S('ISPARTYLEDGER'), IS_CANCELLED: S('ISCANCELLED'), IS_OPTIONAL: S('ISOPTIONAL'),
   INV_LIST: S('ALLINVENTORYENTRIES.LIST', 'INVENTORYENTRIES.LIST', 'INVENTORYALLOCATIONS.LIST', 'BATCHALLOCATIONS.LIST'),
   LEDGER_LIST: S('ALLLEDGERENTRIES.LIST', 'LEDGERENTRIES.LIST'),
   DSP_DATE: S('DSPVCHDATE'), DSP_PARTY: S('DSPVCHLEDACCOUNT'), DSP_TYPE: S('DSPVCHTYPE'), DSP_DR: S('DSPVCHDRAMT'), DSP_CR: S('DSPVCHCRAMT'),
@@ -1301,6 +1402,8 @@ const Upload = makeIcon(['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M17 8l-5-
 const CheckCircle2 = makeIcon([['circle', { cx: 12, cy: 12, r: 10 }], 'm9 12 2 2 4-4']);
 const Volume2 = makeIcon(['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07', 'M19.07 4.93a10 10 0 0 1 0 14.14']);
 const VolumeX = makeIcon(['M11 5L6 9H2v6h4l5 4V5z', 'm23 9-6 6', 'm17 9 6 6']);
+const Sun = makeIcon([['circle', { cx: 12, cy: 12, r: 4 }], 'M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2', 'm6.34 17.66-1.41 1.41', 'm19.07 4.93-1.41 1.41']);
+const Moon = makeIcon(['M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z']);
 
 const BTN = {
   primary: 'tp-btn bg-gradient-to-r from-[#0F3D31] via-[#116D51] to-[#178A67] text-white font-semibold shadow-xs',
@@ -1391,7 +1494,7 @@ function ConfirmHost() {
       h('div', { className: 'flex items-center gap-2.5 mb-2' },
         h('div', { className: 'w-9 h-9 rounded-full bg-[#FEE2E2] text-[#B42318] flex items-center justify-center shrink-0' }, h(Trash2, { className: 'w-4 h-4' })),
         h('div', { className: 'font-extrabold text-[#141514] text-sm' }, q.title)),
-      h('p', { className: 'text-xs text-[#57554E] mb-4' }, q.msg),
+      h('p', { className: 'text-xs text-[#57554E] mb-4 whitespace-pre-line' }, q.msg),
       h('div', { className: 'flex gap-2 justify-end' },
         h('button', { ref: cf, type: 'button', onClick: () => done(false), className: `px-3.5 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Cancel'),
         h('button', { type: 'button', onClick: () => done(true), className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-[#B42318] hover:bg-[#911C13] text-white' }, q.btn || 'Delete'))));
@@ -1528,13 +1631,84 @@ function FuzzySelect({ value, onChange, onSelectOption, onCreateNew, onCreateErr
   );
 }
 
-const DataTable = React.memo(function ({ columns, rows, emptyText = 'No records found.', rowProps, expandedRowId = null, renderExpandedRow = null, swipe = null, card = null }) {
+const DataTable = React.memo(function ({ columns, rows, emptyText = 'No records found.', rowProps, expandedRowId = null, renderExpandedRow = null, swipe = null, card = null, defaultPageSize = 50 }) {
   const mob = !useIsDesktop();
+  const [pageSize, setPageSize] = useState(defaultPageSize);
+  const [page, setPage] = useState(1);
+  const [lazyCount, setLazyCount] = useState(defaultPageSize);
+  const [lazyMode, setLazyMode] = useState(true);
+  const sentinelRef = useRef(null);
+  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+  useEffect(() => {
+    setLazyCount(defaultPageSize);
+  }, [rows.length, defaultPageSize]);
+  const hasMoreLazy = lazyMode && pageSize !== 0 && lazyCount < rows.length;
+  useEffect(() => {
+    if (!hasMoreLazy || typeof IntersectionObserver === 'undefined') return;
+    const el = sentinelRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(entries => {
+      if (entries[0]?.isIntersecting) {
+        setLazyCount(c => Math.min(rows.length, c + (pageSize || 50)));
+      }
+    }, { rootMargin: '200px' });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [hasMoreLazy, rows.length, pageSize]);
+  const pagedRows = useMemo(() => {
+    if (pageSize === 0) return rows;
+    if (lazyMode) return rows.slice(0, lazyCount);
+    const start = (safePage - 1) * pageSize;
+    return rows.slice(start, start + pageSize);
+  }, [rows, safePage, pageSize, lazyMode, lazyCount]);
+  const pager = rows.length > 0 && (rows.length > 50 || pageSize !== 50 || !lazyMode) ? h('div', { className: 'flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#FAF9F6] border-t border-[#E4E1D8] text-[11px] text-[#57554E] tabular-nums' },
+    h('div', { className: 'flex flex-wrap items-center gap-2' },
+      h('span', null,
+        pageSize === 0
+          ? `Showing all ${rows.length}`
+          : lazyMode
+            ? `Showing ${Math.min(lazyCount, rows.length)} of ${rows.length} (lazy load)`
+            : `Showing ${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, rows.length)} of ${rows.length}`
+      ),
+      h('select', {
+        'aria-label': 'Rows per page',
+        value: pageSize,
+        onChange: e => { const n = Number(e.target.value); setPageSize(n); setPage(1); if (n > 0) setLazyCount(n); },
+        className: 'bg-white border border-[#DFDCD3] rounded-lg px-2 py-1 text-[11px] font-bold text-[#141514] outline-none'
+      },
+        h('option', { value: 50 }, '50 / batch'),
+        h('option', { value: 100 }, '100 / batch'),
+        h('option', { value: 250 }, '250 / batch'),
+        h('option', { value: 0 }, 'Show All')
+      ),
+      pageSize !== 0 && h('button', {
+        type: 'button',
+        onClick: () => { setLazyMode(m => !m); setPage(1); },
+        className: 'px-2 py-1 rounded-lg bg-white border border-[#DFDCD3] font-bold text-[#116D51] hover:bg-[#EBF5F1]'
+      }, lazyMode ? 'Use Pages' : 'Lazy Load')
+    ),
+    lazyMode && hasMoreLazy && h('div', { ref: sentinelRef, className: 'flex items-center gap-2' },
+      h('button', {
+        type: 'button',
+        onClick: () => setLazyCount(c => Math.min(rows.length, c + (pageSize || 50))),
+        className: 'px-3 py-1 rounded-lg bg-[#116D51] text-white font-bold hover:bg-[#0D5740]'
+      }, `Load ${Math.min(pageSize || 50, rows.length - lazyCount)} More (${rows.length - lazyCount} left)`)
+    ),
+    !lazyMode && totalPages > 1 && h('div', { className: 'flex items-center gap-1.5' },
+      h('button', { type: 'button', disabled: safePage <= 1, onClick: () => setPage(p => Math.max(1, p - 1)), className: 'px-2.5 py-1 rounded-lg bg-white border border-[#DFDCD3] font-bold text-[#141514] disabled:opacity-35 hover:bg-[#EBF5F1]' }, '← Prev'),
+      h('span', { className: 'px-2 font-extrabold text-[#102620]' }, `Page ${safePage} / ${totalPages}`),
+      h('button', { type: 'button', disabled: safePage >= totalPages, onClick: () => setPage(p => Math.min(totalPages, p + 1)), className: 'px-2.5 py-1 rounded-lg bg-white border border-[#DFDCD3] font-bold text-[#141514] disabled:opacity-35 hover:bg-[#EBF5F1]' }, 'Next →')
+    )
+  ) : null;
   if (swipe && mob && rows.length) {
     const sel = columns.find(c => c.key === 'sel'), body = columns.filter(c => !['sel', 'act', 'del'].includes(c.key));
     return h('div', { className: 'border border-[#E4E1D8] rounded-2xl overflow-hidden bg-white tabular-nums' },
       sel && h('div', { className: 'px-3 py-1.5 bg-[#FAF9F6] border-b border-[#E4E1D8] flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#6E6D68] font-semibold' }, sel.header, 'Select all · swipe ← for actions'),
-      rows.map((row, idx) => {
+      pagedRows.map((row, idx) => {
         const ex = rowProps ? rowProps(row, idx) : null, rowKey = row.id || idx;
         const isExp = Boolean(renderExpandedRow && expandedRowId && expandedRowId === rowKey);
         return h('div', { key: rowKey, 'data-rid': row.id, className: 'border-b border-[#F2EFE9] last:border-b-0' },
@@ -1545,32 +1719,42 @@ const DataTable = React.memo(function ({ columns, rows, emptyText = 'No records 
                 typeof c.header === 'string' && c.header && h('div', { className: 'text-[9px] uppercase tracking-wider text-[#8A8880] font-semibold mb-0.5' }, c.header),
                 c.render(row, idx))))),
           isExp && h('div', { className: 'p-3 bg-[#FAF9F6] border-t border-[#EFECE6]' }, renderExpandedRow(row, idx)));
-      }));
+      }),
+      pager);
   }
-  return h('div', { className: 'tp-table-scroll border border-[#E4E1D8] rounded-2xl overflow-x-auto' },
-    h('table', { className: 'w-full text-left text-xs' },
-      h('thead', { className: 'bg-[#FAF9F6]/90 border-b border-[#E4E1D8] text-[#6E6D68] uppercase text-[10px] tracking-wider' },
-        h('tr', null, columns.map(col => h('th', { key: col.key, className: `py-2.5 px-3 font-semibold ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''} ${col.thClass || ''}` }, col.header)))
-      ),
-      h('tbody', { className: 'divide-y divide-[#F2EFE9] tabular-nums' },
-        rows.length === 0
-          ? h('tr', null, h('td', { colSpan: columns.length, className: 'p-8 text-center text-[#8A8880]' }, emptyText))
-          : rows.map((row, idx) => {
-              const ex = rowProps ? rowProps(row, idx) : null;
-              const rowKey = row.id || idx;
-              const isExp = Boolean(renderExpandedRow && expandedRowId && expandedRowId === rowKey);
-              const baseHover = ex?.style?.backgroundColor ? '' : 'hover:bg-[#FAF9F6]/80';
-              return h(React.Fragment, { key: rowKey },
-                h('tr', { ...ex, 'data-rid': row.id, className: `${baseHover} ${ex?.className || ''}` },
-                  columns.map(col => h('td', { key: col.key, className: `py-2.5 px-3 ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''} ${col.tdClass || ''}` }, col.render(row, idx)))
-                ),
-                isExp && h('tr', { className: 'bg-[#FAF9F6]' },
-                  h('td', { colSpan: columns.length, className: 'p-3.5 border-t border-[#EFECE6]' }, renderExpandedRow(row, idx))
+  return h('div', { className: 'tp-table-scroll border border-[#E4E1D8] rounded-2xl overflow-hidden' },
+    h('div', { className: 'overflow-x-auto max-h-[72vh] overflow-y-auto' },
+      h('table', { className: 'w-full text-left text-xs' },
+        h('thead', { className: 'sticky top-0 z-10 bg-[#FAF9F6]/95 backdrop-blur-xs border-b border-[#E4E1D8] text-[#6E6D68] uppercase text-[10px] tracking-wider' },
+          h('tr', null, columns.map(col => h('th', { key: col.key, className: `py-2.5 px-3 font-semibold ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''} ${col.thClass || ''}` }, col.header)))
+        ),
+        h('tbody', { className: 'divide-y divide-[#F2EFE9] tabular-nums tracking-tight' },
+          pagedRows.length === 0
+            ? h('tr', null, h('td', { colSpan: columns.length, className: 'p-10 text-center' },
+                h('div', { className: 'inline-flex flex-col items-center gap-2' },
+                  h('div', { className: 'w-10 h-10 rounded-2xl bg-[#EBF5F1] text-[#116D51] flex items-center justify-center' }, h(FileSpreadsheet, { className: 'w-5 h-5' })),
+                  h('div', { className: 'text-xs font-bold text-[#141514]' }, emptyText),
+                  h('div', { className: 'text-[11px] text-[#8A8880]' }, 'Try adjusting your filter or add a new entry.')
                 )
-              );
-            })
+              ))
+            : pagedRows.map((row, idx) => {
+                const ex = rowProps ? rowProps(row, idx) : null;
+                const rowKey = row.id || idx;
+                const isExp = Boolean(renderExpandedRow && expandedRowId && expandedRowId === rowKey);
+                const baseHover = ex?.style?.backgroundColor ? '' : 'hover:bg-[#FAF9F6]/80';
+                return h(React.Fragment, { key: rowKey },
+                  h('tr', { ...ex, 'data-rid': row.id, className: `${baseHover} ${ex?.className || ''}` },
+                    columns.map(col => h('td', { key: col.key, className: `py-2.5 px-3 ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''} ${col.tdClass || ''}` }, col.render(row, idx)))
+                  ),
+                  isExp && h('tr', { className: 'bg-[#FAF9F6]' },
+                    h('td', { colSpan: columns.length, className: 'p-3.5 border-t border-[#EFECE6]' }, renderExpandedRow(row, idx))
+                  )
+                );
+              })
+        )
       )
-    )
+    ),
+    pager
   );
 });
 
@@ -1785,7 +1969,7 @@ function StatementPreviewModal({ stmt, onClose, showToast }) {
     cv.toBlob(blob => { if (blob) { triggerSafeDownload(blob, `${party}_CB_Statement_${fy}.jpg`); if (showToast) showToast('Statement JPG downloaded!'); } }, 'image/jpeg', 0.95);
   };
   return ReactDOM.createPortal(
-    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/55 flex items-center justify-center p-4 overflow-y-auto', onClick: onClose },
+    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto', onClick: onClose },
       h('div', { onClick: e => e.stopPropagation(), className: 'bg-white rounded-2xl w-full max-w-3xl p-5 space-y-4 shadow-2xl border border-[#E4E1D8] tp-modal-spring max-h-[90vh] overflow-y-auto' },
         h('div', { className: 'print:hidden flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EFECE6]' },
           h('div', null, h('div', { className: 'font-bold text-sm text-[#141514]' }, 'CB Cash Khata Statement Preview'), h('div', { className: 'text-[11px] text-[#6E6D68]' }, 'Print directly or save as JPG for WhatsApp sharing.')),
@@ -1926,11 +2110,244 @@ function ProfitIntegrityWidget({ integrity, idx, closed, renderWidgetHeader, onA
   ))
   );
 }
+function BusinessCoachWidget({ data, idx, closed, renderWidgetHeader, onAutoMatch, onFixZeroBrok, openKhata, setTab, setDealsTab, targets }) {
+  const [simDelta, setSimDelta] = useState(0);
+  const insights = useMemo(() => {
+    const sales = data.enrichedSales || [];
+    const pur = data.enrichedPurchases || [];
+    const integ = data.profitIntegrity || {};
+    const dos = [], donts = [];
+    const playbook = [
+      'Rule of Cash First: Paper profit never pays rent—measure every buyer by how fast cash returns to your desk.',
+      'Rule of Stock Turn: A rupee turned 6 times at 2% margin beats a rupee sitting idle at 8% margin.',
+      'Rule of Clean Credit: Never dispatch a fresh lot to a buyer whose oldest unpaid CB balance crosses 45 days.',
+      'Rule of Margin Floor: Never let volume pressure push you into selling below landed cost plus majuri and dalali.',
+      'Rule of Concentration: No single buyer or commodity should quietly carry more than 35% of your working capital.'
+    ];
+    const wisdom = playbook[Math.floor(Date.now() / 86400000) % playbook.length];
+
+    // 1. Unlinked sales check
+    if (data.unmatchedCount > 0) {
+      donts.push({
+        title: `${data.unmatchedCount} unlinked sale(s) hiding real profit`,
+        detail: `${fmtINR(integ.unlinkedRevenue || 0)} in revenue is not linked to a purchase lot yet.`,
+        actionLabel: 'Auto-Link Now',
+        onAction: onAutoMatch
+      });
+    } else if (sales.length > 0) {
+      dos.push({
+        title: '100% lot linkage achieved',
+        detail: 'Every sale in this FY is matched to a purchase lot, so your profit numbers are trustworthy.'
+      });
+    }
+
+    // 2. Zero brokerage check
+    if ((integ.zeroBrokSales || []).length > 0) {
+      donts.push({
+        title: `${integ.zeroBrokSales.length} deal(s) at 0% Dalali`,
+        detail: 'You are leaving brokerage income on the table on matched deals.',
+        actionLabel: 'Apply Default %',
+        onAction: onFixZeroBrok
+      });
+    }
+
+    // 3. CB dues trapped profit & aging
+    const overdueCust = (integ.velocityRows || []).filter(v => v.unpaidCb > 1000 && v.oldestUnpaidDays > 45);
+    const over90Cust = (integ.velocityRows || []).filter(v => v.unpaidCb > 500 && v.oldestUnpaidDays > 90);
+    if (over90Cust.length > 0) {
+      const over90Total = r2(over90Cust.reduce((a, x) => a + x.unpaidCb, 0));
+      donts.push({
+        title: `${over90Cust.length} account(s) overdue 90d+ (${fmtINR(over90Total)})`,
+        detail: `Severe ageing risk led by ${over90Cust[0].customer}. Stop new credit until partial recovery is posted.`,
+        actionLabel: 'Open Khata',
+        onAction: () => openKhata('CUSTOMER', over90Cust[0].customer)
+      });
+    } else if (overdueCust.length > 0) {
+      const top = overdueCust.sort((a, b) => b.unpaidCb - a.unpaidCb)[0];
+      donts.push({
+        title: `Don't extend more CB credit to ${top.customer}`,
+        detail: `${fmtINR(top.unpaidCb)} unpaid for ${top.oldestUnpaidDays}d. Collect before dispatching the next lot.`,
+        actionLabel: 'Open Khata',
+        onAction: () => openKhata('CUSTOMER', top.customer)
+      });
+    }
+    if ((integ.profitTrappedInCb || 0) > 0 && (integ.bookProfit || 0) > 0) {
+      const pct = Math.round(integ.profitTrappedInCb / integ.bookProfit * 100);
+      if (pct >= 40) {
+        dos.push({
+          title: `Collect ${fmtINR(integ.profitTrappedInCb)} trapped in CB dues`,
+          detail: `${pct}% of your book profit is currently stuck in unpaid CB cash balances. Prioritise cash recovery this week.`,
+          actionLabel: 'Go to Khata',
+          onAction: () => setTab('KHATA')
+        });
+      }
+    }
+
+    // 4. Highest capital velocity customer
+    const topVel = (integ.velocityRows || []).filter(v => v.velocityPerLakh30d > 0)[0];
+    if (topVel) {
+      dos.push({
+        title: `Double down on ${topVel.customer}`,
+        detail: `Top capital speed: earns ${fmtINR(topVel.velocityPerLakh30d)} per ₹1L every 30 days. Offer priority stock here.`,
+        actionLabel: 'View Khata',
+        onAction: () => openKhata('CUSTOMER', topVel.customer)
+      });
+    }
+
+    // 5. Negative-margin SKUs
+    const skuMap = new Map();
+    sales.forEach(s => {
+      if (s.needsLotMap) return;
+      const k = normKey(s.item) || 'OTHER';
+      const cur = skuMap.get(k) || { name: s.item || 'OTHER', profit: 0, rev: 0 };
+      cur.profit = r2(cur.profit + s.totalProfit);
+      cur.rev = r2(cur.rev + s.baseSaleValue);
+      skuMap.set(k, cur);
+    });
+    const negSkus = [...skuMap.values()].filter(x => x.profit < 0).sort((a, b) => a.profit - b.profit);
+    if (negSkus.length > 0) {
+      donts.push({
+        title: `Review pricing on ${negSkus[0].name}`,
+        detail: `Currently at a net loss of ${fmtINR(negSkus[0].profit)}. Raise sale rate or renegotiate supplier cost.`,
+        actionLabel: 'Inspect Deals',
+        onAction: () => { if (setDealsTab) setDealsTab('SALES'); setTab('DEALS'); }
+      });
+    }
+
+    // 6. Slow-moving godown stock
+    const oldLots = pur.filter(p => p.liveRemainingKg > 1 && ageDays(p.date) > 45).sort((a, b) => b.stockValue - a.stockValue);
+    if (oldLots.length > 0) {
+      const l = oldLots[0];
+      dos.push({
+        title: `Clear aged stock: ${formatItemWithLot(l.item, l.lotName)}`,
+        detail: `${fmtKG(l.liveRemainingKg)} (${fmtINR(l.stockValue)}) sitting for ${ageDays(l.date)}d. Push to active buyers to free cash.`,
+        actionLabel: 'View Stock',
+        onAction: () => { if (setDealsTab) setDealsTab('STOCK'); setTab('DEALS'); }
+      });
+    }
+
+    // 7. Concentration Risk Gauge (Group A #8)
+    const totalRev = sales.reduce((a, s) => a + (s.baseSaleValue || 0), 0);
+    const buyerRev = new Map();
+    sales.forEach(s => { const k = normKey(s.customer); if (k) buyerRev.set(k, { name: s.customer, v: (buyerRev.get(k)?.v || 0) + (s.baseSaleValue || 0) }); });
+    const topBuyer = [...buyerRev.values()].sort((a, b) => b.v - a.v)[0];
+    if (topBuyer && totalRev > 0 && (topBuyer.v / totalRev) >= 0.35) {
+      const share = Math.round((topBuyer.v / totalRev) * 100);
+      donts.push({
+        title: `Concentration risk: ${topBuyer.name} is ${share}% of sales`,
+        detail: 'Relying on one buyer for 35%+ of volume raises credit risk. Diversify dispatch across more active buyers.',
+        actionLabel: 'Open Khata',
+        onAction: () => openKhata('CUSTOMER', topBuyer.name)
+      });
+    }
+
+    // 8. Dead-Stock Alert (Group A #2) & Target Pace Calculator (Group A #7)
+    const deadStockLots = pur.filter(p => p.liveRemainingKg > 1 && ageDays(p.date) >= 30);
+    const deadStockVal = r2(deadStockLots.reduce((a, p) => a + (p.stockValue || 0), 0));
+    const remainingKg = r2(pur.reduce((a, p) => a + (p.liveRemainingKg || 0), 0));
+    const todayKey = todayISO().slice(0, 7);
+    const activeTarget = num(targets?.[todayKey] ?? targets?.default);
+    const curMonthProfit = r2(sales.filter(s => !s.needsLotMap && String(s.date || '').startsWith(todayKey)).reduce((a, s) => a + (s.totalProfit || 0), 0));
+    const nowDt = new Date();
+    const daysLeft = Math.max(1, new Date(nowDt.getFullYear(), nowDt.getMonth() + 1, 0).getDate() - nowDt.getDate() + 1);
+    const dailyPace = activeTarget > 0 ? Math.max(0, Math.round((activeTarget - curMonthProfit) / daysLeft)) : 0;
+
+    // Fallback coaching when ledger is fresh
+    if (dos.length === 0) {
+      dos.push({
+        title: 'Build your daily ledger habit',
+        detail: 'Log sales, purchases, and bulk cash receipts daily so your Smart Business Coach can spot margin leaks and cash bottlenecks.'
+      });
+    }
+    if (donts.length === 0) {
+      donts.push({
+        title: 'No urgent leaks detected',
+        detail: 'Your linked deals, brokerage %, and CB dues are clean. Keep reviewing profit integrity weekly.'
+      });
+    }
+
+    // Smart Business Health Score (0–100)
+    let score = 100;
+    if (data.unmatchedCount > 0) score -= Math.min(25, data.unmatchedCount * 5);
+    if ((integ.zeroBrokSales || []).length > 0) score -= Math.min(20, integ.zeroBrokSales.length * 4);
+    if (overdueCust.length > 0) score -= Math.min(20, overdueCust.length * 7);
+    if (negSkus.length > 0) score -= Math.min(20, negSkus.length * 6);
+    if (oldLots.length > 0) score -= Math.min(15, oldLots.length * 5);
+    score = Math.max(10, Math.min(100, Math.round(score)));
+
+    // Local learning memory (no API): compare against previous snapshot
+    let prevScore = null, checks = 1;
+    try {
+      const mem = safeJsonParse(localStorage.getItem('tp_coach_memory_v1') || 'null', null);
+      if (mem && typeof mem === 'object') {
+        prevScore = typeof mem.score === 'number' ? mem.score : null;
+        checks = (Number(mem.checks) || 0) + 1;
+      }
+      localStorage.setItem('tp_coach_memory_v1', JSON.stringify({ score, checks, ts: Date.now() }));
+    } catch (_) {}
+    const delta = prevScore === null ? 0 : score - prevScore;
+    return { dos: dos.slice(0, 4), donts: donts.slice(0, 4), score, delta, checks, wisdom, remainingKg, deadStockCount: deadStockLots.length, deadStockVal, activeTarget, dailyPace, daysLeft };
+  }, [data, targets, onAutoMatch, onFixZeroBrok, openKhata, setTab, setDealsTab]);
+
+  return h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 sm:p-6 space-y-4' },
+    renderWidgetHeader('Smart Business Coach', '100-year mandi & trading wisdom combined with live analysis of your ledger (no API)', idx,
+      h('div', { className: 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#102620] text-white text-[10px] font-extrabold tabular-nums' },
+        h('span', null, `Health ${insights.score}/100`),
+        insights.delta !== 0 && h('span', { className: insights.delta > 0 ? 'text-[#6EE7B7]' : 'text-[#FCA5A5]' }, `${insights.delta > 0 ? '+' : ''}${insights.delta}`)
+      ),
+      'COACH'
+    ),
+    h(Fold, { open: !closed },
+      h('div', { className: 'space-y-3.5 text-xs' },
+        h('div', { className: 'p-3.5 rounded-2xl bg-gradient-to-r from-[#102620] to-[#116D51] text-white border border-[#1E5445]' },
+          h('div', { className: 'text-[10px] font-extrabold uppercase tracking-wider text-[#6EE7B7] mb-0.5' }, 'Timeless Trading Principle'),
+          h('div', { className: 'text-xs font-semibold leading-snug' }, insights.wisdom)
+        ),
+        (insights.deadStockCount > 0 || insights.activeTarget > 0 || insights.remainingKg > 0) && h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] tabular-nums' },
+          h('div', { className: 'p-3 rounded-xl bg-[#FAF9F6] border border-[#E4E1D8]' },
+            h('div', { className: 'text-[9px] font-extrabold uppercase text-[#92400E]' }, 'Dead-Stock Radar (30d+)'),
+            h('div', { className: 'font-extrabold text-[#141514] mt-0.5' }, `${insights.deadStockCount} lot(s) · ${fmtINR(insights.deadStockVal)}`)
+          ),
+          h('div', { className: 'p-3 rounded-xl bg-[#FAF9F6] border border-[#E4E1D8]' },
+            h('div', { className: 'text-[9px] font-extrabold uppercase text-[#116D51]' }, 'Monthly Target Pace'),
+            h('div', { className: 'font-extrabold text-[#141514] mt-0.5' }, insights.activeTarget > 0 ? `${fmtINR(insights.dailyPace)}/day (${insights.daysLeft}d left)` : 'Set target in Settings')
+          ),
+          h('div', { className: 'p-3 rounded-xl bg-[#FAF9F6] border border-[#E4E1D8] space-y-1' },
+            h('div', { className: 'flex items-center justify-between text-[9px] font-extrabold uppercase text-[#57554E]' },
+              h('span', null, 'What-If Rate Sim'),
+              h('span', { className: simDelta >= 0 ? 'text-[#116D51]' : 'text-[#B42318]' }, `${simDelta >= 0 ? '+' : ''}₹${simDelta}/kg → ${fmtINR(r2(insights.remainingKg * simDelta))}`)
+            ),
+            h('input', { type: 'range', min: -10, max: 10, step: 1, value: simDelta, onChange: e => setSimDelta(Number(e.target.value)), className: 'w-full accent-[#116D51]' })
+          )
+        ),
+        h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs' },
+          h('div', { className: 'p-4 rounded-2xl bg-[#EBF5F1] border border-[#CBE5DB] space-y-2.5' },
+            h('div', { className: 'text-[10px] font-extrabold uppercase tracking-wider text-[#116D51]' }, '✓ What To Do'),
+            insights.dos.map((tip, i) => h('div', { key: i, className: 'p-2.5 rounded-xl bg-white/80 border border-[#CBE5DB]/70 space-y-1' },
+              h('div', { className: 'font-bold text-[#102620]' }, tip.title),
+              h('div', { className: 'text-[11px] text-[#4A4945]' }, tip.detail),
+              tip.actionLabel && tip.onAction && h('button', { type: 'button', onClick: tip.onAction, className: 'mt-1 px-2.5 py-1 rounded-lg bg-[#116D51] text-white text-[10px] font-bold' }, tip.actionLabel)
+            ))
+          ),
+          h('div', { className: 'p-4 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] space-y-2.5' },
+            h('div', { className: 'text-[10px] font-extrabold uppercase tracking-wider text-[#B42318]' }, '✕ What To Avoid'),
+            insights.donts.map((tip, i) => h('div', { key: i, className: 'p-2.5 rounded-xl bg-white/80 border border-[#FECACA]/70 space-y-1' },
+              h('div', { className: 'font-bold text-[#7A271A]' }, tip.title),
+              h('div', { className: 'text-[11px] text-[#4A4945]' }, tip.detail),
+              tip.actionLabel && tip.onAction && h('button', { type: 'button', onClick: tip.onAction, className: 'mt-1 px-2.5 py-1 rounded-lg bg-[#B42318] text-white text-[10px] font-bold' }, tip.actionLabel)
+            ))
+          )
+        )
+      )
+    )
+  );
+}
 
 function MonthlyProfitChart({ sales, height = 96 }) {
+  const gradId = useMemo(() => `tpBar_${Math.random().toString(36).slice(2, 8)}`, []);
   const months = useMemo(() => {
     const m = new Map();
-    sales.forEach(s => {
+    (sales || []).forEach(s => {
       if (s.needsLotMap || !s.date) return;
       const k = s.date.slice(0, 7);
       m.set(k, (m.get(k) || 0) + (s.totalProfit || 0));
@@ -1941,10 +2358,22 @@ function MonthlyProfitChart({ sales, height = 96 }) {
   const max = Math.max(...months.map(([, v]) => Math.abs(v)), 1), bW = 24, gap = 10, width = months.length * (bW + gap) - gap, mid = height / 2 - 4;
   return h('div', null,
     h('svg', { viewBox: `0 0 ${width} ${height}`, width: '100%', height, preserveAspectRatio: 'none', style: { overflow: 'visible' } },
+      h('defs', null,
+        h('linearGradient', { id: `${gradId}_pos`, x1: '0', y1: '1', x2: '0', y2: '0' },
+          h('stop', { offset: '0%', stopColor: '#065F46' }),
+          h('stop', { offset: '55%', stopColor: '#116D51' }),
+          h('stop', { offset: '100%', stopColor: '#10D98E' })
+        ),
+        h('linearGradient', { id: `${gradId}_neg`, x1: '0', y1: '0', x2: '0', y2: '1' },
+          h('stop', { offset: '0%', stopColor: '#7A271A' }),
+          h('stop', { offset: '55%', stopColor: '#B42318' }),
+          h('stop', { offset: '100%', stopColor: '#F43F5E' })
+        )
+      ),
       h('line', { x1: 0, y1: mid, x2: width, y2: mid, stroke: '#DCE5E1', strokeWidth: 1 }),
       months.map(([m, v], i) => {
         const hg = Math.max(3, Math.abs(v) / max * (mid - 4)), x = i * (bW + gap), y = v >= 0 ? mid - hg : mid;
-        return h('rect', { key: m, x, y, width: bW, height: hg, rx: 4, fill: v >= 0 ? '#116D51' : '#B42318', style: { transformOrigin: `${x + bW / 2}px ${mid}px`, animation: 'tpBarGrow 450ms var(--tp-ease-out) both', animationDelay: `${i * 35}ms` } });
+        return h('rect', { key: m, x, y, width: bW, height: hg, rx: 4, fill: `url(#${gradId}_${v >= 0 ? 'pos' : 'neg'})`, className: 'tp-svg-bar cursor-pointer', style: { transformOrigin: `${x + bW / 2}px ${mid}px`, animation: 'tpBarGrow 450ms var(--tp-ease-out) both', animationDelay: `${i * 35}ms` } });
       })
     ),
     h('div', { className: 'flex justify-between mt-2 text-[10px] font-semibold text-[#6E6D68] tabular-nums' },
@@ -2143,7 +2572,7 @@ function RankCard({ cid, title, rows, color, onRow, action, noun }) {
           h('div', { className: 'flex items-baseline justify-between gap-2 min-w-0' },
             h('span', { className: 'font-bold text-[#141514] truncate min-w-0 flex-1', style: fs }, `${i + 1}. ${x.name}`),
             h('span', { className: 'font-extrabold tabular-nums shrink-0', style: { ...fs, color } }, fmtCompact(x.v))),
-          h('div', { className: 'mt-1 h-2 rounded-full bg-[#ECE9E0] overflow-hidden' }, h('div', { className: 'h-full rounded-full', style: { width: on ? `${Math.max(3, x.v / max * 100)}%` : '0%', background: color, transition: `width 700ms cubic-bezier(.22,1,.36,1) ${i * 60}ms` } })),
+          h('div', { className: 'mt-1 h-2 rounded-full bg-[#ECE9E0] overflow-hidden' }, h('div', { className: `tp-bar-live ${color === '#B42318' ? 'tp-bar-neg' : 'tp-bar-pos'} h-full rounded-full`, style: { width: on ? `${Math.max(3, x.v / max * 100)}%` : '0%', transition: `width 700ms cubic-bezier(.22,1,.36,1) ${i * 60}ms` } })),
           h('div', { className: 'mt-0.5 text-[10px] text-[#8A8880] tabular-nums truncate' }, `${rows.total > 0 ? Math.round(x.v / rows.total * 100) : 0}% share · ${x.n} ${noun}${x.n > 1 ? 's' : ''}`)))));
 }
 
@@ -2177,7 +2606,7 @@ function MobileInsights({ data, openKhata }) {
 // ==== MODULE: COLLAPSE, PRIVACY HELPERS, EMPTY STATE ====
 const TP_COL_KEY = 'tp_dash_collapsed_v1', TP_RM2 = 'tp_rm2_', TP_NONE = Object.freeze({}), TP_NONE_ARR = Object.freeze([]);
 const TP_SEED_ITEMS = ['CLOVES', 'CARDAMOM', 'BLACK PEPPER', 'TURMERIC', 'CUMIN', 'CORIANDER', 'DRY GINGER', 'FENUGREEK', 'MUSTARD', 'FENNEL', 'RED CHILLI', 'CINNAMON', 'STAR ANISE', 'NUTMEG', 'MACE', 'DRY DATES', 'CASHEW', 'ALMOND', 'RAISINS', 'PISTA', 'WALNUT', 'GULABPHOOL', 'TAMARIND', 'POPPY SEEDS', 'ASAFOETIDA'];
-const tpEmptyLedger = () => ({ sales: [], purchases: [], bankEntries: [], expenses: [], outstanding: [], masters: { customers: [], suppliers: [] }, settings: {} });
+const tpEmptyLedger = () => ({ sales: [], purchases: [], bankEntries: [], expenses: [], outstanding: [], tombstones: {}, auditLog: [], masters: { customers: [], suppliers: [] }, settings: {} });
 const tpGetCol = () => { try { const v = safeJsonParse(localStorage.getItem(TP_COL_KEY) || 'null', null); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
 const tpSetCol = (id, v) => { try { const m = tpGetCol(); if (v) m[id] = true; else delete m[id]; localStorage.setItem(TP_COL_KEY, JSON.stringify(m)); } catch (_) {} };
 function useCollapsed(id) { const [c, setC] = useState(() => !!tpGetCol()[id]); return [c, () => { const n = !c; tpSetCol(id, n); setC(n); }]; }
@@ -2227,7 +2656,7 @@ function MonthEarnings({ sales, fy, targets, onSettings }) {
   const tot = months.reduce((a, x) => ({ profit: a.profit + x.profit, target: a.target + x.target }), { profit: 0, target: 0 });
   const cp = pct(cur), tp = tot.target > 0 ? Math.round(tot.profit / tot.target * 100) : null;
   const maxAbs = Math.max(1, ...months.map(x => Math.abs(x.profit)));
-  const bar = (p, w, c) => h('div', { className: 'h-2 rounded-full bg-[#ECE9E0] overflow-hidden' }, h('div', { className: 'h-full rounded-full', style: { width: on ? `${Math.max(0, Math.min(100, w))}%` : '0%', background: c, transition: 'width 700ms cubic-bezier(.22,1,.36,1)' } }));
+  const bar = (p, w, c) => h('div', { className: 'h-2 rounded-full bg-[#ECE9E0] overflow-hidden' }, h('div', { className: `tp-bar-live ${c === '#B42318' ? 'tp-bar-neg' : 'tp-bar-pos'} h-full rounded-full`, style: { width: on ? `${Math.max(0, Math.min(100, w))}%` : '0%', transition: 'width 700ms cubic-bezier(.22,1,.36,1)' } }));
   return h('div', { className: 'grid grid-cols-1 lg:grid-cols-5 gap-4 min-w-0' },
     h('div', { className: 'lg:col-span-2 bg-white rounded-2xl border border-[#E4E1D8] p-4 space-y-3 min-w-0 self-start' },
       h('div', { className: 'flex items-start justify-between gap-2 min-w-0' },
@@ -2340,8 +2769,8 @@ function KhataCards({ ledger, isCustomer, onDeleteBank }) {
     bal('Closing C/F', ledger.closing, true));
 }
 
-function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableFYs, targets, data, openQuick, openReceipt, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow, onPanicWipe, undoRedo, children }) {
-  const [spC, spTog] = useCollapsed('m_spices'), [cbC, cbTog] = useCollapsed('m_cb');
+function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableFYs, targets, data, openQuick, openReceipt, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow, onPanicWipe, undoRedo, theme, onToggleTheme, children }) {
+  const [spC, spTog] = useCollapsed('m_spices'), [cbC, cbTog] = useCollapsed('m_cb'), [coachC, coachTog] = useCollapsed('m_coach');
   const [mp, setMp] = useState('OVERVIEW');
   const [rm, setRm] = useState(() => {
     const o = {};
@@ -2402,7 +2831,8 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
     return () => ro.disconnect();
   }, [tab]);
   return h('div', { className: 'min-h-screen flex flex-col bg-[#102620] text-[#141514] pb-28' },
-    h('div', { className: 'bg-[#102620] text-white px-4 pt-4 pb-6 space-y-4' },
+    h('div', { className: 'tp-emerald-wave text-white px-4 pt-4 pb-6 space-y-4' },
+      h('div', { className: 'tp-emerald-wave-sheen', 'aria-hidden': 'true' }),
       h('div', { className: 'flex items-center justify-between' },
         h('button', { type: 'button', onClick: () => setTab('DASHBOARD'), className: 'flex items-center gap-2 text-left' },
           h('div', { className: 'w-8 h-8 rounded-xl bg-[#116D51] flex items-center justify-center font-extrabold text-xs text-white' }, 'TP'),
@@ -2410,6 +2840,7 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
         ),
         h('div', { className: 'flex flex-wrap justify-end items-center gap-1.5' },
           undoRedo,
+          onToggleTheme && h('button', { type: 'button', onClick: onToggleTheme, 'aria-label': 'Toggle Dark Mode', className: 'bg-white/10 border border-white/15 p-1.5 rounded-full text-white/90' }, theme === 'dark' ? h(Sun, { className: 'w-3.5 h-3.5' }) : h(Moon, { className: 'w-3.5 h-3.5' })),
           onLockNow && h('button', { type: 'button', onClick: onLockNow, className: 'bg-white/15 border border-white/20 text-white px-2.5 py-1 rounded-full text-[11px] font-bold' }, 'Lock'),
           onPanicWipe && h('button', { type: 'button', onClick: onPanicWipe, 'aria-label': 'Status', className: 'w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[11px] text-white/75' }, '•'),
           tab !== 'DASHBOARD' && h('button', { type: 'button', onClick: () => setTab('DASHBOARD'), className: 'bg-[#116D51] text-white px-2.5 py-1 rounded-full text-[11px] font-bold' }, 'Home'),
@@ -2422,16 +2853,26 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
         )
       ),
       tab === 'DASHBOARD'
-        ? h('div', { className: 'space-y-4 tp-page-in' },
+        ? h('div', { className: 'space-y-4 tp-circle-reveal' },
             h('div', { className: 'text-center pt-1' }, h('div', { className: 'text-[10px] uppercase tracking-[0.16em] text-white/60 font-semibold' }, 'Net Trading Profit'), h('div', { className: 'mt-1 text-white px-2' }, h(Fit, { max: 38, min: 18, className: 'font-extrabold tracking-tight tabular-nums text-center' }, h(Odometer, { value: mm.netProfit })))),
             h(JellySegmentedBar, { items: [{ id: 'OVERVIEW', label: 'Mandi Pulse' }, { id: 'CB_DUE', label: `CB Due (${fmtCompact(mm.totalCbDue)})` }], value: mp, onChange: setMp, containerClass: 'w-full grid grid-cols-2 p-1 rounded-full bg-white/10 border border-white/15', pillStyle: { backgroundColor: '#116D51' }, pillClass: 'rounded-full shadow-md', activeTextClass: 'text-white', inactiveTextClass: 'text-white/80', btnClass: 'py-2 rounded-full text-xs font-bold' }),
-            h('div', { className: 'rounded-2xl p-4 bg-white/8 border border-white/15 text-white flex items-center justify-between gap-3' },
-              h('div', { className: 'min-w-0 flex-1' }, h('div', { className: 'text-[10px] font-semibold uppercase tracking-wider text-white/65' }, 'Ex-GST Turnover'), h('div', { className: 'min-w-0' }, h(Fit, { max: 18, min: 10, className: 'font-bold tabular-nums mt-0.5' }, h(Odometer, { value: mm.totalRev })))),
-              h('div', { className: 'text-right tabular-nums min-w-0 flex-1' }, h('div', { className: 'text-[10px] font-semibold uppercase tracking-wider text-white/65' }, 'Realized Cash P/L'), h('div', { className: 'min-w-0 text-[#6EE7B7]' }, h(Fit, { max: 16, min: 10, className: 'font-bold mt-0.5' }, h(Odometer, { value: data.profitIntegrity?.realizedCashProfit ?? mm.netProfit }))))
+            h('div', { className: 'tp-ring-stage space-y-2' },
+              h('div', { className: 'grid grid-cols-2 gap-2.5' },
+                h('button', { type: 'button', onClick: () => setMp('OVERVIEW'), style: { transform: mp === 'OVERVIEW' ? 'perspective(900px) rotateY(0deg) scale(1)' : 'perspective(900px) rotateY(10deg) scale(.94)', opacity: mp === 'OVERVIEW' ? 1 : 0.72 }, className: 'tp-ring-card text-left rounded-2xl p-3.5 bg-white/10 border border-white/15 text-white min-w-0' },
+                  h('div', { className: 'text-[9px] font-semibold uppercase tracking-wider text-white/65 truncate' }, 'Ex-GST Turnover'),
+                  h('div', { className: 'min-w-0' }, h(Fit, { max: 16, min: 10, className: 'font-bold tabular-nums mt-0.5' }, h(Odometer, { value: mm.totalRev })))),
+                h('button', { type: 'button', onClick: () => setMp('CB_DUE'), style: { transform: mp === 'CB_DUE' ? 'perspective(900px) rotateY(0deg) scale(1)' : 'perspective(900px) rotateY(-10deg) scale(.94)', opacity: mp === 'CB_DUE' ? 1 : 0.72 }, className: 'tp-ring-card text-left rounded-2xl p-3.5 bg-white/10 border border-white/15 text-white min-w-0' },
+                  h('div', { className: 'text-[9px] font-semibold uppercase tracking-wider text-white/65 truncate' }, 'Realized Cash P/L'),
+                  h('div', { className: 'min-w-0 text-[#6EE7B7]' }, h(Fit, { max: 16, min: 10, className: 'font-bold mt-0.5' }, h(Odometer, { value: data.profitIntegrity?.realizedCashProfit ?? mm.netProfit }))))
+              ),
+              h('div', { className: 'flex items-center justify-center gap-1.5 pt-0.5', 'aria-hidden': 'true' },
+                h('span', { className: `tp-ring-dot ${mp === 'OVERVIEW' ? 'is-active' : ''}` }),
+                h('span', { className: `tp-ring-dot ${mp === 'CB_DUE' ? 'is-active' : ''}` })
+              )
             ),
             data.unmatchedCount > 0 && h('button', { type: 'button', onClick: autoMatchDeals, className: 'w-full py-2.5 rounded-full bg-[#116D51] text-white text-xs font-bold' }, `Auto-Link ${data.unmatchedCount} Unmatched Sale${data.unmatchedCount > 1 ? 's' : ''}`)
           )
-        : h('div', { className: 'flex items-center justify-between pt-1' },
+        : h('div', { className: 'flex items-center justify-between pt-1 tp-elastic-snap' },
             h('div', null, h('div', { className: 'text-[10px] uppercase tracking-wider text-white/60 font-semibold' }, 'TradePulse Mobile'), h('div', { className: 'text-lg font-bold text-white' }, NAV_ITEMS.find(n => n.id === tab)?.label || 'Ledger')),
             h('button', { type: 'button', onClick: () => openQuick('SELL'), className: 'bg-[#116D51] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1' }, h(Plus, { className: 'w-3.5 h-3.5' }), 'New Entry')
           )
@@ -2440,7 +2881,33 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
       tab === 'DASHBOARD'
         ? (mp === 'OVERVIEW'
             ? h('div', { className: 'space-y-4' },
+                h('div', { className: 'grid grid-cols-4 gap-2' },
+                  h('button', { type: 'button', onClick: () => openQuick('SELL'), className: 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-2xl bg-white border border-[#E4E1D8] text-[10px] font-extrabold text-[#102620] shadow-xs active:scale-95 transition-transform' }, h(Plus, { className: 'w-3.5 h-3.5 text-[#116D51]' }), '+ Sale'),
+                  h('button', { type: 'button', onClick: () => openQuick('RECEIPT'), className: 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-2xl bg-white border border-[#E4E1D8] text-[10px] font-extrabold text-[#102620] shadow-xs active:scale-95 transition-transform' }, h(Wallet, { className: 'w-3.5 h-3.5 text-[#116D51]' }), '+ Receipt'),
+                  h('button', { type: 'button', onClick: () => setMp('CB_DUE'), className: 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-2xl bg-white border border-[#E4E1D8] text-[10px] font-extrabold text-[#92400E] shadow-xs active:scale-95 transition-transform' }, h(ArrowLeftRight, { className: 'w-3.5 h-3.5 text-[#92400E]' }), 'Top Due'),
+                  h('button', { type: 'button', onClick: () => setTab('TALLY'), className: 'flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-2xl bg-white border border-[#E4E1D8] text-[10px] font-extrabold text-[#102620] shadow-xs active:scale-95 transition-transform' }, h(Upload, { className: 'w-3.5 h-3.5 text-[#116D51]' }), 'Import')
+                ),
                 h(MonthEarnings, { sales: data.enrichedSales, fy: selectedFY, targets, onSettings: () => setTab('MASTERS') }),
+                h(BusinessCoachWidget, {
+                  data,
+                  idx: 0,
+                  closed: coachC,
+                  renderWidgetHeader: (t, s, _i, right) => h('div', { className: 'flex items-start justify-between gap-2' },
+                    h('button', { type: 'button', onClick: coachTog, 'aria-expanded': !coachC, className: 'text-left flex-1 min-w-0 flex items-start gap-2' },
+                      h('span', { className: 'shrink-0 text-[#116D51] inline-block mt-0.5', style: { transform: coachC ? 'rotate(-90deg)' : 'none', transition: 'transform 250ms cubic-bezier(.22,1,.36,1)' } }, '▾'),
+                      h('span', { className: 'min-w-0' },
+                        h('span', { className: 'block font-bold text-sm text-[#141514]' }, t),
+                        h('span', { className: 'block text-[11px] text-[#6E6D68]' }, s)
+                      )
+                    ),
+                    right
+                  ),
+                  onAutoMatch: autoMatchDeals,
+                  onFixZeroBrok: () => setTab('DEALS'),
+                  openKhata,
+                  setTab,
+                  setDealsTab: () => setTab('DEALS')
+                }),
                 h('div', { className: 'flex items-center justify-between' }, h('button', { type: 'button', onClick: spTog, 'aria-expanded': !spC, className: 'text-xs font-bold uppercase tracking-wider text-[#57554E] flex items-center gap-1.5' }, h('span', { className: 'text-[#116D51] inline-block', style: { transform: spC ? 'rotate(-90deg)' : 'none', transition: 'transform 250ms' } }, '▾'), 'Top Spices & Lots (Swipe ←)'), h('button', { type: 'button', onClick: () => setTab('DEALS'), className: 'text-xs font-bold text-[#116D51]' }, 'View All →')),
                 h(Fold, { open: !spC }, mm.topSkus.length === 0
                   ? h('div', { className: 'bg-white rounded-2xl p-6 text-center border border-[#E4E1D8] space-y-2' }, h('div', { className: 'text-sm font-bold text-[#141514]' }, 'Your mandi desk is clear.'), h('p', { className: 'text-xs text-[#6E6D68]' }, 'Tap + below to log your first sale or import Tally XML.'))
@@ -2508,9 +2975,9 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
   const [widgetOrder, setWidgetOrder] = useState(() => {
     try {
       const saved = safeJsonParse(localStorage.getItem(TP_CONFIG.DASH_ORDER_KEY) || 'null', null);
-      if (Array.isArray(saved) && saved.length > 0) return saved;
+      if (Array.isArray(saved) && saved.length > 0) return saved.includes('COACH') ? saved : ['COACH', ...saved];
     } catch (_) {}
-    return ['KPIS', 'SKU_CHART', 'CUSTOMERS', 'INTEGRITY'];
+    return ['COACH', 'KPIS', 'SKU_CHART', 'CUSTOMERS', 'INTEGRITY'];
   });
   useEffect(() => { try { localStorage.setItem(TP_CONFIG.DASH_ORDER_KEY, JSON.stringify(widgetOrder)); } catch (_) {} }, [widgetOrder]);
 
@@ -2617,7 +3084,8 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
   };
 
   return h('div', { className: 'space-y-5 tp-page-in' },
-    h('div', { className: 'tp-hero-emerald rounded-3xl p-5 sm:p-7 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 shadow-md' },
+    h('div', { className: 'tp-hero-emerald tp-emerald-wave tp-circle-reveal rounded-3xl p-5 sm:p-7 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 shadow-md' },
+      h('div', { className: 'tp-emerald-wave-sheen', 'aria-hidden': 'true' }),
       h('div', { className: 'space-y-1.5' },
         h('div', { className: 'flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#A7F3D0]' },
           h('span', { className: 'px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15' }, 'Net Trading Profit'),
@@ -2626,39 +3094,44 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
         h('div', { className: 'text-3xl sm:text-5xl font-extrabold tracking-tight tabular-nums' }, h(Odometer, { value: analytics.profit })),
         h('div', { className: 'text-xs text-white/70 tabular-nums' }, `${pSales.length} sale rows • ${fmtKG(analytics.qty)} dispatched`)
       ),
-      h('div', { className: 'flex flex-wrap items-center gap-2.5' },
-        h(JellySegmentedBar, {
-          items: [{ id: 'ALL', label: 'All FY' }, { id: '30', label: '30d' }, { id: '90', label: '90d' }],
-          value: periodDays, onChange: setPeriodDays,
-          containerClass: 'flex bg-white/10 border border-white/15 p-1 rounded-xl gap-0.5',
-          pillStyle: { backgroundColor: '#116D51' }, pillClass: 'rounded-lg',
-          activeTextClass: 'text-white', inactiveTextClass: 'text-white/75 hover:text-white',
-          btnClass: 'px-2.5 py-1 rounded-lg text-xs font-bold'
-        }),
-        data.unmatchedCount > 0 && h('button', { type: 'button', onClick: autoMatchDeals, className: `px-3.5 py-2 rounded-xl text-xs ${BTN.amber}` }, `Auto-Link (${data.unmatchedCount})`),
-        h('button', { type: 'button', onClick: () => onQuick('SELL'), className: `px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.primary}` }, h(Plus, { className: 'w-3.5 h-3.5' }), 'New Sale')
+      h('div', { className: 'flex flex-col items-start lg:items-end gap-2.5' },
+        h('div', { className: 'flex flex-wrap items-center gap-2.5' },
+          h(JellySegmentedBar, {
+            items: [{ id: 'ALL', label: 'All FY' }, { id: '30', label: '30d' }, { id: '90', label: '90d' }],
+            value: periodDays, onChange: setPeriodDays,
+            containerClass: 'flex bg-white/10 border border-white/15 p-1 rounded-xl gap-0.5',
+            pillStyle: { backgroundColor: '#116D51' }, pillClass: 'rounded-lg',
+            activeTextClass: 'text-white', inactiveTextClass: 'text-white/75 hover:text-white',
+            btnClass: 'px-2.5 py-1 rounded-lg text-xs font-bold'
+          }),
+          data.unmatchedCount > 0 && h('button', { type: 'button', onClick: autoMatchDeals, className: `px-3.5 py-2 rounded-xl text-xs ${BTN.amber}` }, `Auto-Link (${data.unmatchedCount})`),
+          h('button', { type: 'button', onClick: () => onQuick('SELL'), className: `px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.primary}` }, h(Plus, { className: 'w-3.5 h-3.5' }), 'New Sale')
+        ),
+        h('div', { className: 'flex items-center gap-1.5 pr-1', 'aria-hidden': 'true' },
+          ['ALL', '30', '90'].map(id => h('span', { key: id, className: `tp-ring-dot ${periodDays === id ? 'is-active' : ''}` }))
+        )
       )
     ),
     h(MonthEarnings, { sales: data.enrichedSales, fy: selectedFY, targets, onSettings: () => setTab('MASTERS') }),
     widgetOrder.map((wId, idx) => {
       if (wId === 'KPIS') {
-        return h('div', { key: wId, className: 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 tabular-nums' },
-          h('button', { type: 'button', onClick: () => { if (setDealsTab) setDealsTab('SALES'); setTab('DEALS'); }, className: 'tp-card tp-kpi-tile tp-kpi-rev border rounded-2xl p-4 sm:p-5 space-y-1.5' },
+        return h('div', { key: wId, className: 'tp-ring-stage grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 tabular-nums' },
+          h('button', { type: 'button', onClick: () => { if (setDealsTab) setDealsTab('SALES'); setTab('DEALS'); }, className: 'tp-card tp-ring-card tp-kpi-tile tp-kpi-rev tp-elastic-snap border rounded-2xl p-4 sm:p-5 space-y-1.5' },
             h('div', { className: 'text-[10px] font-bold uppercase tracking-wider text-[#065F46]' }, 'EX-GST REVENUE'),
             h('div', { className: 'text-xl sm:text-2xl font-extrabold text-[#064E3B]' }, h(Odometer, { value: analytics.rev })),
             h('div', { className: 'text-[11px] font-medium text-[#047857]' }, `${analytics.skus.length} active SKU(s)`)
           ),
-          h('button', { type: 'button', onClick: () => { if (setDealsTab) setDealsTab('STOCK'); setTab('DEALS'); }, className: 'tp-card tp-kpi-tile tp-kpi-stock border rounded-2xl p-4 sm:p-5 space-y-1.5' },
+          h('button', { type: 'button', onClick: () => { if (setDealsTab) setDealsTab('STOCK'); setTab('DEALS'); }, className: 'tp-card tp-ring-card tp-kpi-tile tp-kpi-stock tp-elastic-snap border rounded-2xl p-4 sm:p-5 space-y-1.5' },
             h('div', { className: 'text-[10px] font-bold uppercase tracking-wider text-[#1E40AF]' }, 'GODOWN STOCK'),
             h('div', { className: 'text-xl sm:text-2xl font-extrabold text-[#1E3A8A]' }, h(Odometer, { value: data.stockValue })),
             h('div', { className: 'text-[11px] font-medium text-[#1D4ED8]' }, `${data.openLotCount} open lot(s)`)
           ),
-          h('button', { type: 'button', onClick: () => { if (setDealsTab) setDealsTab('PARTIES'); setTab('DEALS'); }, className: 'tp-card tp-kpi-tile tp-kpi-lead border rounded-2xl p-4 sm:p-5 space-y-1.5' },
+          h('button', { type: 'button', onClick: () => { if (setDealsTab) setDealsTab('PARTIES'); setTab('DEALS'); }, className: 'tp-card tp-ring-card tp-kpi-tile tp-kpi-lead tp-elastic-snap border rounded-2xl p-4 sm:p-5 space-y-1.5' },
             h('div', { className: 'text-[10px] font-bold uppercase tracking-wider text-[#92400E]' }, 'LEAD COMMODITY'),
             h('div', { className: 'text-xl sm:text-2xl font-extrabold text-[#78350F] truncate' }, analytics.leadSku ? analytics.leadSku.name : 'NONE'),
             h('div', { className: 'text-[11px] font-semibold text-[#B45309]' }, `${analytics.leadSharePct}% of sales`)
           ),
-          h('button', { type: 'button', onClick: () => { if (setDealsTab) setDealsTab('PROFIT'); setTab('DEALS'); }, className: 'tp-card tp-kpi-tile tp-kpi-neg border rounded-2xl p-4 sm:p-5 space-y-1.5' },
+          h('button', { type: 'button', onClick: () => { if (setDealsTab) setDealsTab('PROFIT'); setTab('DEALS'); }, className: 'tp-card tp-ring-card tp-kpi-tile tp-kpi-neg tp-elastic-snap border rounded-2xl p-4 sm:p-5 space-y-1.5' },
             h('div', { className: 'text-[10px] font-bold uppercase tracking-wider text-[#9F1239]' }, 'BELOW-COST SHARE'),
             h('div', { className: 'text-xl sm:text-2xl font-extrabold text-[#B42318]' }, h(Odometer, { value: analytics.belowCostPct, fmt: v => `${v}%` })),
             h('div', { className: 'text-[11px] font-medium text-[#BE123C]' }, `${analytics.negCount} negative SKU(s)`)
@@ -2688,7 +3161,7 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
                         h('span', { className: `font-bold ${val < 0 ? 'text-[#B42318]' : 'text-[#116D51]'}` }, chartMetric === 'QTY' ? fmtKG(val) : fmtINR(val))
                       ),
                       h('div', { className: 'w-full h-2 rounded-full bg-[#ECE9E0] overflow-hidden' },
-                        h('div', { style: { width: `${pct}%` }, className: `h-full rounded-full transition-all duration-300 ${val < 0 ? 'bg-[#B42318]' : 'bg-[#116D51]'}` })
+                        h('div', { style: { width: `${pct}%` }, className: `tp-bar-live ${val < 0 ? 'tp-bar-neg' : 'tp-bar-pos'} h-full rounded-full` })
                       )
                     );
                   })
@@ -2768,6 +3241,9 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
       if (wId === 'INTEGRITY') {
         return h(ProfitIntegrityWidget, { key: wId, integrity: data.profitIntegrity, idx, closed: Boolean(collapsed.INTEGRITY), renderWidgetHeader, onAutoMatch: autoMatchDeals, onFixZeroBrok: fixZeroBrok, openKhata });
       }
+      if (wId === 'COACH') {
+        return h(BusinessCoachWidget, { key: wId, data, idx, closed: Boolean(collapsed.COACH), renderWidgetHeader, onAutoMatch: autoMatchDeals, onFixZeroBrok: fixZeroBrok, openKhata, setTab, setDealsTab });
+      }
       return null;
     })
   );
@@ -2831,6 +3307,8 @@ function SaleLotSearchPicker({ sale, allPurchases, selectedLot = null, onSelectL
 // ==== MODULE: DEALS, KHATA, BANK, TALLY & MASTERS VIEWS ====
 function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase, onDeleteSale, onDeletePurchase, onOpenKasarReturn, onOpenReceipt, onAutoMatch, onQuick, showToast, onBulkSales, onBulkPurchases }) {
   const [q, setQ] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef(null);
   const sortBy = 'DATE', [sortDir, setSortDir] = useState('DESC');
   const [modeFilter, setModeFilter] = useState('ALL');
   const [expandedSaleId, setExpandedSaleId] = useState(null);
@@ -3024,10 +3502,33 @@ function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase,
         value: subTab, onChange: setSubTab
       }),
       h('div', { className: 'flex flex-wrap items-center gap-2' },
-        h('div', { className: 'relative' },
-          h(Search, { className: 'w-3.5 h-3.5 text-[#6E6D68] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none' }),
-          h('input', { type: 'text', value: q, onChange: e => setQ(e.target.value), placeholder: 'Filter party, item, mark…', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl pl-8 pr-2.5 py-1.5 text-xs font-medium outline-none w-44' })
-        ),
+        searchOpen || q
+          ? h('div', { className: 'relative flex items-center' },
+              h(Search, { className: 'w-3.5 h-3.5 text-[#6E6D68] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none' }),
+              h('input', {
+                ref: searchInputRef,
+                type: 'text',
+                value: q,
+                onChange: e => setQ(e.target.value),
+                onBlur: () => { if (!q) setSearchOpen(false); },
+                onKeyDown: e => { if (e.key === 'Escape') { setQ(''); setSearchOpen(false); } },
+                placeholder: 'Filter party, item, mark…',
+                className: 'bg-white border border-[#116D51] rounded-xl pl-8 pr-7 py-1.5 text-xs font-medium outline-none w-48 sm:w-56 transition-all'
+              }),
+              h('button', {
+                type: 'button',
+                onClick: () => { setQ(''); setSearchOpen(false); },
+                title: 'Clear & close search',
+                className: 'absolute right-2 top-1/2 -translate-y-1/2 text-[#6E6D68] hover:text-[#141514]'
+              }, h(X, { className: 'w-3.5 h-3.5' }))
+            )
+          : h('button', {
+              type: 'button',
+              onClick: () => { setSearchOpen(true); setTimeout(() => searchInputRef.current?.focus(), 20); },
+              title: 'Search deals',
+              'aria-label': 'Open search',
+              className: `p-2 rounded-xl text-xs flex items-center justify-center ${BTN.ghost}`
+            }, h(Search, { className: 'w-3.5 h-3.5' })),
         (subTab === 'SALES' || subTab === 'PURCHASES') && h('select', { value: modeFilter, onChange: e => setModeFilter(e.target.value), className: 'bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none' },
           h('option', { value: 'ALL' }, 'All Modes'),
           h('option', { value: 'BILL' }, 'BILL'),
@@ -3118,12 +3619,16 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
   const desk = useIsDesktop();
   const [role, setRole] = useState(khataFocus?.role || 'CUSTOMER');
   const [selectedParty, setSelectedParty] = useState(khataFocus?.party || '');
+  const [partyInput, setPartyInput] = useState(khataFocus?.party || '');
+  const [userCleared, setUserCleared] = useState(false);
   const [stmtOpen, setStmtOpen] = useState(false);
 
   useEffect(() => {
     if (khataFocus?.party) {
       if (khataFocus.role) setRole(khataFocus.role);
       setSelectedParty(khataFocus.party);
+      setPartyInput(khataFocus.party);
+      setUserCleared(false);
       if (onClearFocus) onClearFocus();
     }
   }, [khataFocus, onClearFocus]);
@@ -3223,11 +3728,14 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
   }, [role, data, selectedParty, dSales, dPur, dBank]);
 
   useEffect(() => {
-    if (!selectedParty && parties.length > 0) setSelectedParty(parties[0].party);
-  }, [parties, selectedParty]);
+    if (!selectedParty && !userCleared && parties.length > 0) {
+      setSelectedParty(parties[0].party);
+      setPartyInput(parties[0].party);
+    }
+  }, [parties, selectedParty, userCleared]);
 
   const ledger = useMemo(() => {
-    if (!selectedParty) return { opening: 0, entries: [], closing: 0, totalZero: 0, totalReceived: 0, netBalance: 0, billTotal: 0, grossTotal: 0 };
+    if (!selectedParty) return { opening: 0, entries: [], closing: 0, totalZero: 0, totalReceived: 0, netBalance: 0, billTotal: 0, grossTotal: 0, buckets: { b0_30: 0, b31_60: 0, b61_90: 0, b90p: 0 } };
     const pk = normKey(selectedParty), items = [];
     if (role === 'CUSTOMER') {
       dSales.forEach(s => {
@@ -3311,7 +3819,7 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
         }
       });
     }
-    items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : String(a.billNo || '').localeCompare(String(b.billNo || '')) || String(a.id || '').localeCompare(String(b.id || ''))));
     const fyStart = selectedFY !== 'ALL' ? `${selectedFY.slice(0, 4)}-04-01` : '';
     let opening = 0, bal = 0, totalZero = 0, billTotal = 0, totalReceived = 0;
     const entries = [];
@@ -3329,7 +3837,24 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
     const grossTotal = r2(totalZero + billTotal);
     const closing = entries.length > 0 ? entries[entries.length - 1].balance : opening;
     const netBalance = closing;
-    return { opening, entries, closing, totalZero, totalReceived, netBalance, billTotal, grossTotal };
+    // FIFO ageing buckets on unpaid debit entries
+    const buckets = { b0_30: 0, b31_60: 0, b61_90: 0, b90p: 0 };
+    let creditPool = Math.max(0, totalReceived + (opening < 0 ? Math.abs(opening) : 0));
+    const debits = entries.filter(e => e.debit > 0);
+    if (opening > 0) debits.unshift({ date: fyStart || todayISO(), debit: opening });
+    debits.forEach(d => {
+      const paid = Math.min(d.debit, creditPool);
+      creditPool = Math.max(0, r2(creditPool - paid));
+      const rem = r2(d.debit - paid);
+      if (rem > 0.5) {
+        const age = ageDays(d.date);
+        if (age <= 30) buckets.b0_30 = r2(buckets.b0_30 + rem);
+        else if (age <= 60) buckets.b31_60 = r2(buckets.b31_60 + rem);
+        else if (age <= 90) buckets.b61_90 = r2(buckets.b61_90 + rem);
+        else buckets.b90p = r2(buckets.b90p + rem);
+      }
+    });
+    return { opening, entries, closing, totalZero, totalReceived, netBalance, billTotal, grossTotal, buckets };
   }, [selectedParty, role, data, selectedFY, dSales, dPur, dBank]);
 
   const isCustomer = role === 'CUSTOMER';
@@ -3337,20 +3862,48 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
   const isPositive = ledger.netBalance >= 0;
 
   return h('div', { className: 'space-y-4 tp-page-in' },
+    parties.length > 0 && h('div', { className: 'flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar' },
+      h('span', { className: 'text-[10px] font-bold uppercase text-[#6E6D68] shrink-0 mr-1' }, 'Top Dues:'),
+      parties.slice(0, 5).map(p => h('button', {
+        key: p.party,
+        type: 'button',
+        onClick: () => { setSelectedParty(p.party); setPartyInput(p.party); setUserCleared(false); },
+        className: `shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors ${normKey(selectedParty) === normKey(p.party) ? 'bg-[#102620] text-white border-[#102620]' : 'bg-white text-[#141514] border-[#E4E1D8] hover:bg-[#EBF5F1]'}`
+      }, `${p.party.slice(0, 14)}${p.bal > 0 ? ` · ${fmtCompact(p.bal)}` : ''}`))
+    ),
     h('div', { className: 'flex flex-wrap items-center justify-between gap-2.5' },
       h(JellySegmentedBar, {
         items: [{ id: 'CUSTOMER', label: 'Customer CB Due' }, { id: 'SUPPLIER', label: 'Supplier CB Payable' }],
         value: role,
-        onChange: r => { setRole(r); setSelectedParty(''); }
+        onChange: r => { setRole(r); setSelectedParty(''); setPartyInput(''); setUserCleared(false); }
       }),
-      h('div', { className: 'flex-1 min-w-[200px] max-w-xs' },
-        h(FuzzySelect, {
-          value: selectedParty,
-          onChange: v => setSelectedParty(String(v || '').toUpperCase()),
-          options: partyPickerOptions,
-          onSelectOption: opt => setSelectedParty(opt.label),
-          placeholder: `SWITCH ${isCustomer ? 'CUSTOMER' : 'SUPPLIER'} LEDGER…`
-        })
+      h('div', { className: 'flex-1 min-w-[200px] max-w-xs flex items-center gap-1.5' },
+        h('div', { className: 'flex-1 min-w-0' },
+          h(FuzzySelect, {
+            value: partyInput,
+            onChange: v => {
+              const up = String(v || '').toUpperCase();
+              setPartyInput(up);
+              if (!up.trim()) {
+                setSelectedParty('');
+                setUserCleared(true);
+              }
+            },
+            options: partyPickerOptions,
+            onSelectOption: opt => {
+              setSelectedParty(opt.label);
+              setPartyInput(opt.label);
+              setUserCleared(false);
+            },
+            placeholder: `SWITCH ${isCustomer ? 'CUSTOMER' : 'SUPPLIER'} LEDGER…`
+          })
+        ),
+        (partyInput || selectedParty) && h('button', {
+          type: 'button',
+          title: 'Clear party selection',
+          onClick: () => { setPartyInput(''); setSelectedParty(''); setUserCleared(true); },
+          className: `p-1.5 rounded-xl text-xs shrink-0 ${BTN.ghost}`
+        }, h(X, { className: 'w-3.5 h-3.5' }))
       ),
       h('div', { className: 'flex items-center gap-2' },
         selectedParty && h('button', { type: 'button', onClick: () => setStmtOpen(true), className: `px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 ${BTN.ghost}` }, h(Printer, { className: 'w-3.5 h-3.5' }), 'Statement'),
@@ -3374,6 +3927,14 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
               h(KSum, { label: 'Total Zero (Debit)', value: ledger.totalZero, cls: 'bg-[#EBF5F1] border-[#CBE5DB] text-[#116D51]' }),
               h(KSum, { label: isCustomer ? 'Total Received (Credit)' : 'Total Paid (Credit)', value: ledger.totalReceived, cls: 'bg-[#EBF5F1] border-[#CBE5DB] text-[#116D51]' }),
               h(KSum, { label: `Closing · ${balanceLabel}`, value: ledger.closing, cls: isPositive ? 'bg-[#102620] border-[#1E5445] text-white' : 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]', vcls: isPositive ? 'text-white' : 'text-[#92400E]' })
+            ),
+
+            h('div', { className: 'flex flex-wrap items-center gap-2 text-[10px] font-bold tabular-nums' },
+              h('span', { className: 'text-[#6E6D68] uppercase tracking-wider mr-1' }, 'Ageing:'),
+              h('span', { className: 'px-2.5 py-1 rounded-full bg-[#EBF5F1] text-[#116D51] border border-[#CBE5DB]' }, `0–30d: ${fmtINR(ledger.buckets?.b0_30 || 0)}`),
+              h('span', { className: 'px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]' }, `31–60d: ${fmtINR(ledger.buckets?.b31_60 || 0)}`),
+              h('span', { className: 'px-2.5 py-1 rounded-full bg-[#FFEDD5] text-[#9A3412] border border-[#FDBA74]' }, `61–90d: ${fmtINR(ledger.buckets?.b61_90 || 0)}`),
+              h('span', { className: `px-2.5 py-1 rounded-full border ${(ledger.buckets?.b90p || 0) > 0 ? 'bg-[#FEE2E2] text-[#B42318] border-[#FECACA]' : 'bg-[#F4F2EC] text-[#6E6D68] border-[#E4E1D8]'}` }, `90d+: ${fmtINR(ledger.buckets?.b90p || 0)}`)
             ),
 
             desk ? h('div', { className: 'tp-table-scroll overflow-x-auto rounded-xl border border-[#E4E1D8]' },
@@ -3426,8 +3987,26 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
   );
 }
 
-function BankExpensesView({ data, selectedFY, onQuick, onDeleteBank, onDeleteExpense }) {
+function BankExpensesView({ data, selectedFY, onQuick, onDeleteBank, onDeleteExpense, onImportBankFiles, showToast }) {
   const [view, setView] = useState('CASHFLOW');
+  const bankFileRef = useRef(null);
+  const downloadBankTemplate = () => {
+    downloadCsv(
+      `TradePulse_Payments_Receipts_Template_${todayISO()}.csv`,
+      ['Date', 'Party', 'Role', 'Type', 'Mode', 'Amount', 'Source'],
+      [
+        [todayISO(), 'SAMPLE CUSTOMER', 'CUSTOMER', 'RECEIPT', 'ZERO', '25000', 'CASH'],
+        [todayISO(), 'SAMPLE SUPPLIER', 'SUPPLIER', 'PAYMENT', 'BILL', '50000', 'BANK']
+      ]
+    );
+    if (showToast) showToast('Template downloaded! Fill rows in Excel & click Import CSV.');
+  };
+  const handleBankImport = async e => {
+    const arr = Array.from(e.target.files || []);
+    if (!arr.length || !onImportBankFiles) return;
+    try { await onImportBankFiles(arr, false); } catch (err) { if (showToast) showToast(err?.message || 'Import failed', 'error'); }
+    if (bankFileRef.current) bankFileRef.current.value = '';
+  };
   const totals = useMemo(() => {
     let rec = 0, pay = 0;
     data.fyBankEntries.forEach(b => { if (b.type === 'RECEIPT') rec = r2(rec + num(b.amount)); else pay = r2(pay + num(b.amount)); });
@@ -3469,6 +4048,9 @@ function BankExpensesView({ data, selectedFY, onQuick, onDeleteBank, onDeleteExp
     h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
       h(JellySegmentedBar, { items: [{ id: 'CASHFLOW', label: `Cash / Bank (${data.fyBankEntries.length})` }, { id: 'EXPENSES', label: `Expenses (${(data.fyExpenses || []).length})` }], value: view, onChange: setView }),
       h('div', { className: 'flex items-center gap-2' },
+        h('input', { ref: bankFileRef, type: 'file', accept: '.csv,.tsv,.txt,.xls,.xlsx', onChange: handleBankImport, className: 'hidden' }),
+        h('button', { type: 'button', onClick: downloadBankTemplate, title: 'Download Excel/CSV format for bulk payments & receipts', className: `px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 ${BTN.ghost}` }, h(Download, { className: 'w-3.5 h-3.5' }), 'Template'),
+        onImportBankFiles && h('button', { type: 'button', onClick: () => bankFileRef.current?.click(), className: `px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 ${BTN.ghost}` }, h(Upload, { className: 'w-3.5 h-3.5' }), 'Import CSV'),
         h('button', { type: 'button', onClick: () => onQuick('EXPENSE'), className: `px-3 py-1.5 rounded-xl text-xs ${BTN.ghost}` }, '+ Expense'),
         h('button', { type: 'button', onClick: () => onQuick('RECEIPT'), className: `px-3 py-1.5 rounded-xl text-xs ${BTN.primary}` }, '+ Receipt / Pay')
       )
@@ -3481,12 +4063,20 @@ function BankExpensesView({ data, selectedFY, onQuick, onDeleteBank, onDeleteExp
           rowProps: b => getRowModeProps(b.billType),
           swipe: b => [swAct('del', 'Delete', Trash2, '#B42318', () => onDeleteBank(b.id))]
         })
-      : h(DataTable, { columns: expCols, rows: data.fyExpenses || [], emptyText: 'No office/mandi expenses logged in this FY.', swipe: x => [swAct('del', 'Delete', Trash2, '#B42318', () => onDeleteExpense(x.id))] })
+      : h(DataTable, {
+          columns: expCols,
+          rows: data.fyExpenses || [],
+          emptyText: 'No office/mandi expenses logged in this FY.',
+          swipe: x => [swAct('del', 'Delete', Trash2, '#B42318', () => onDeleteExpense(x.id))]
+        })
   );
 }
 
 function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollbackImport, onPurgeAllImported, purgeProgress = null, dedupPrompt, onResolveDedup, onCloseDedup, onClearOutstanding, onSetManualOs, showToast }) {
-  const [autoMatch, setAutoMatch] = useState(true), [busy, setBusy] = useState(false), [statusMsg, setStatusMsg] = useState(''), [sheetUrl, setSheetUrl] = useState(() => { try { return localStorage.getItem('tp_gs_pay_url') || ''; } catch (_) { return ''; } });
+  const [autoMatch, setAutoMatch] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+  const [sheetUrl, setSheetUrl] = useState(() => { try { return localStorage.getItem('tp_gs_pay_url') || ''; } catch (_) { return ''; } });
   const [osRole, setOsRole] = useState('RECEIVABLE');
   const [manualParty, setManualParty] = useState('');
   const [manualAmt, setManualAmt] = useState('');
@@ -3503,7 +4093,7 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
       const sum = await onImportFiles(arr, autoMatch, (idx, tot, nm) => setStatusMsg(`Reading ${idx}/${tot}: ${nm}…`));
       if (sum) setStatusMsg(sum);
     } catch (err) {
-      showToast(err?.message || 'Import failed', 'error');
+      if (showToast) showToast(err?.message || 'Import failed', 'error');
     } finally {
       setBusy(false);
       if (fr.current) fr.current.value = '';
@@ -3512,7 +4102,7 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
 
   const fetchSheet = async () => {
     const csvUrl = googleSheetUrlToCsvUrl(sheetUrl);
-    if (!csvUrl) { showToast('Paste a valid public Google Sheet link.', 'error'); return; }
+    if (!csvUrl) { if (showToast) showToast('Paste a valid public Google Sheet link.', 'error'); return; }
     try { localStorage.setItem('tp_gs_pay_url', sheetUrl); } catch (_) {}
     setBusy(true);
     try {
@@ -3523,7 +4113,7 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
       const sum = await onImportFiles([f], autoMatch);
       if (sum) setStatusMsg(sum);
     } catch (err) {
-      showToast(err?.message || 'Sheet fetch failed', 'error');
+      if (showToast) showToast(err?.message || 'Sheet fetch failed', 'error');
     } finally {
       setBusy(false);
     }
@@ -3542,24 +4132,18 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
   const bifurcationRows = useMemo(() => {
     const billMap = new Map(), cbMap = new Map(), knownParties = new Map();
     const isRec = osRole === 'RECEIVABLE';
-
     if (isRec) {
       (data.masters?.customers || []).forEach(c => { const k = normKey(c.name); if (k) knownParties.set(k, c.name); });
       (data.allEnrichedSales || []).forEach(s => {
         const k = normKey(s.customer);
         if (!k) return;
         knownParties.set(k, s.customer);
-        if (s.effType === 'CB' || s.effType === 'ZERO') {
-          cbMap.set(k, { party: s.customer, cbOs: r2((cbMap.get(k)?.cbOs || 0) + s.cashComponent) });
-        }
+        if (s.effType === 'CB' || s.effType === 'ZERO') cbMap.set(k, { party: s.customer, cbOs: r2((cbMap.get(k)?.cbOs || 0) + s.cashComponent) });
       });
       (data.allBankEntries || []).forEach(b => {
         if (b.partyRole === 'CUSTOMER' && b.party) {
-          const k = normKey(b.party);
-          knownParties.set(k, b.party);
-          if ((b.billType || 'ZERO') === 'ZERO') {
-            cbMap.set(k, { party: b.party, cbOs: r2((cbMap.get(k)?.cbOs || 0) + (b.type === 'PAYMENT' ? num(b.amount) : -num(b.amount))) });
-          }
+          const k = normKey(b.party); knownParties.set(k, b.party);
+          if ((b.billType || 'ZERO') === 'ZERO') cbMap.set(k, { party: b.party, cbOs: r2((cbMap.get(k)?.cbOs || 0) + (b.type === 'PAYMENT' ? num(b.amount) : -num(b.amount))) });
         }
       });
     } else {
@@ -3578,51 +4162,40 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
         if ((s.effType === 'CB' || s.effType === 'ZERO') && s.matchedPurchaseId && !countedPurIds.has(s.matchedPurchaseId) && s.cashComponent > 0) {
           const pur = (data.allEnrichedPurchases || []).find(p => p.id === s.matchedPurchaseId);
           if (pur?.supplier) {
-            const k = normKey(pur.supplier);
-            knownParties.set(k, pur.supplier);
+            const k = normKey(pur.supplier); knownParties.set(k, pur.supplier);
             cbMap.set(k, { party: pur.supplier, cbOs: r2((cbMap.get(k)?.cbOs || 0) + s.cashComponent) });
           }
         }
       });
       (data.allBankEntries || []).forEach(b => {
         if (b.partyRole === 'SUPPLIER' && b.party) {
-          const k = normKey(b.party);
-          knownParties.set(k, b.party);
-          if ((b.billType || 'ZERO') === 'ZERO') {
-            cbMap.set(k, { party: b.party, cbOs: r2((cbMap.get(k)?.cbOs || 0) + (b.type === 'RECEIPT' ? num(b.amount) : -num(b.amount))) });
-          }
+          const k = normKey(b.party); knownParties.set(k, b.party);
+          if ((b.billType || 'ZERO') === 'ZERO') cbMap.set(k, { party: b.party, cbOs: r2((cbMap.get(k)?.cbOs || 0) + (b.type === 'RECEIPT' ? num(b.amount) : -num(b.amount))) });
         }
       });
     }
-
     (data.outstanding || []).forEach(o => {
       const k = normKey(o.party);
       if (!k) return;
-      const matchKind = isRec ? o.kind !== 'PAYABLE' : o.kind === 'PAYABLE';
-      if (!matchKind) return;
+      if (isRec ? o.kind === 'PAYABLE' : o.kind !== 'PAYABLE') return;
       knownParties.set(k, o.party);
       const cur = billMap.get(k) || { party: o.party, billOs: 0, source: o.source || 'TALLY' };
       cur.billOs = r2(cur.billOs + nn(o.pendingAmount));
       if (o.source === 'MANUAL') cur.source = 'MANUAL';
       billMap.set(k, cur);
     });
-
     const fq = normKey(partyFilter);
     const list = [];
     knownParties.forEach((rawName, k) => {
       const b = billMap.get(k), c = cbMap.get(k);
       const partyName = b?.party || c?.party || rawName;
       if (fq && !normKey(partyName).includes(fq)) return;
-      const billOs = r2(b?.billOs || 0);
-      const cbOs = r2(c?.cbOs || 0);
-      const totalOs = r2(billOs + cbOs);
+      const billOs = r2(b?.billOs || 0), cbOs = r2(c?.cbOs || 0), totalOs = r2(billOs + cbOs);
       const src = b?.source || (Math.abs(cbOs) > 0.01 ? 'CB ONLY' : 'AWAITING O/S');
       list.push({ id: k, party: partyName, billOs, cbOs, totalOs, source: src });
     });
-
     return list.sort((a, b) => {
-      const aHas = Math.abs(a.totalOs) > 0.01 ? 1 : 0;
-      const bHas = Math.abs(b.totalOs) > 0.01 ? 1 : 0;
+      const aHas = Math.abs(a.totalOs) > 0.01 ? 1 : 0, bHas = Math.abs(b.totalOs) > 0.01 ? 1 : 0;
       if (aHas !== bHas) return bHas - aHas;
       if (aHas && bHas && Math.abs(b.totalOs - a.totalOs) > 0.01) return b.totalOs - a.totalOs;
       return a.party.localeCompare(b.party);
@@ -3631,31 +4204,25 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
 
   const summaryTotals = useMemo(() => {
     let billTotal = 0, cbTotal = 0, realTotal = 0;
-    bifurcationRows.forEach(r => {
-      billTotal = r2(billTotal + r.billOs);
-      cbTotal = r2(cbTotal + r.cbOs);
-      realTotal = r2(realTotal + r.totalOs);
-    });
+    bifurcationRows.forEach(r => { billTotal = r2(billTotal + r.billOs); cbTotal = r2(cbTotal + r.cbOs); realTotal = r2(realTotal + r.totalOs); });
     return { billTotal, cbTotal, realTotal };
   }, [bifurcationRows]);
 
   const handleManualSubmit = e => {
     e.preventDefault();
     const cleanParty = safeText(manualParty, 120).toUpperCase();
-    if (!cleanParty) { showToast('Enter or choose a party name.', 'error'); return; }
+    if (!cleanParty) { if (showToast) showToast('Enter or choose a party name.', 'error'); return; }
     const amt = r2(num(manualAmt));
     if (onSetManualOs) onSetManualOs(cleanParty, osRole, amt);
-    setManualParty('');
-    setManualAmt('');
-    showToast(`Set ${cleanParty} Bill O/S to ${fmtINR(amt)}`);
+    setManualParty(''); setManualAmt('');
+    if (showToast) showToast(`Set ${cleanParty} Bill O/S to ${fmtINR(amt)}`);
   };
 
   const commitInlineEdit = useCallback(row => {
     const amt = r2(num(editingAmt));
     if (onSetManualOs) onSetManualOs(row.party, osRole, amt);
-    setEditingParty('');
-    setEditingAmt('');
-    showToast(`Updated ${row.party} Bill O/S to ${fmtINR(amt)}`);
+    setEditingParty(''); setEditingAmt('');
+    if (showToast) showToast(`Updated ${row.party} Bill O/S to ${fmtINR(amt)}`);
   }, [editingAmt, onSetManualOs, osRole, showToast]);
 
   const bifCols = useMemo(() => [
@@ -3790,12 +4357,12 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
       provider: cloudDraft.provider || 'FIREBASE',
       url: cloudDraft.url.trim().replace(/\/+$/, ''),
       anonKey: cloudDraft.anonKey.trim(),
-      vaultId: safeText(cloudDraft.vaultId || 'miramasala-desk', 80).replace(/[^A-Za-z0-9_-]/g, '_') || 'miramasala-desk',
+      vaultId: safeText(cloudDraft.vaultId || 'my-vault-id', 80).replace(/[^A-Za-z0-9_-]/g, '_') || 'my-vault-id',
       autoSync: Boolean(cloudDraft.autoSync)
     };
     setCloudSyncCfg(nextCfg);
     if (onVerifyCloud) await onVerifyCloud(nextCfg);
-    else showToast('Cloud Vault settings saved.');
+    else if (showToast) showToast('Cloud Vault settings saved.');
   };
   const list = role === 'CUSTOMER' ? (masters?.customers || []) : (masters?.suppliers || []);
   const isFirebase = (cloudDraft.provider || 'FIREBASE') === 'FIREBASE';
@@ -3850,7 +4417,7 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
       isFirebase
         ? h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5' },
             h('input', { type: 'url', value: cloudDraft.url, onChange: e => setCloudDraft(p => ({ ...p, url: e.target.value })), placeholder: 'https://your-project-default-rtdb.firebaseio.com', className: 'sm:col-span-2 bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none' }),
-            h('input', { type: 'text', value: cloudDraft.vaultId, onChange: e => setCloudDraft(p => ({ ...p, vaultId: e.target.value })), placeholder: 'Vault Sync ID (e.g. miramasala-desk)', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' })
+            h('input', { type: 'text', value: cloudDraft.vaultId, onChange: e => setCloudDraft(p => ({ ...p, vaultId: e.target.value })), placeholder: 'Vault Sync ID (e.g. my-vault-id)', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' })
           )
         : h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5' },
             h('input', { type: 'url', value: cloudDraft.url, onChange: e => setCloudDraft(p => ({ ...p, url: e.target.value })), placeholder: 'https://xxxx.supabase.co', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none' }),
@@ -3876,9 +4443,9 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
         )
       ),
       h('form', { onSubmit: handlePass, className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3 text-xs' },
-        h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Change 4-Digit PIN / Password'),
+        h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Change Vault Passphrase'),
         h('div', { className: 'flex gap-2' },
-          h('input', { type: 'password', value: newPass, onChange: e => setNewPass(e.target.value), placeholder: 'New PIN or password (min 4)…', className: 'flex-1 bg-white border border-[#DFDCD3] rounded-xl px-3 py-2 font-semibold outline-none' }),
+          h('input', { type: 'password', value: newPass, onChange: e => setNewPass(e.target.value), placeholder: 'New passphrase (min 12 chars)…', className: 'flex-1 bg-white border border-[#DFDCD3] rounded-xl px-3 py-2 font-semibold outline-none' }),
           h('button', { type: 'submit', className: `px-4 py-2 rounded-xl ${BTN.dark}` }, 'Update')
         ),
         passMsg && h('div', { className: 'text-[11px] font-semibold text-[#116D51]' }, passMsg)
@@ -3965,7 +4532,7 @@ function QuickEntryModal({ mode, editSale, editPurchase, masters, enrichedPurcha
   };
 
   return ReactDOM.createPortal(
-    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/55 flex items-center justify-center p-4 overflow-y-auto', onClick: onClose },
+    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto', onClick: onClose },
       h('form', { onClick: e => e.stopPropagation(), onSubmit: submit, className: 'bg-white rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl border border-[#E4E1D8] tp-modal-spring max-h-[92vh] overflow-y-auto' },
         h('div', { className: 'flex items-center justify-between pb-3 border-b border-[#EFECE6]' },
           h('div', { className: 'font-extrabold text-sm text-[#141514]' }, editSale ? 'Edit Sale Entry' : editPurchase ? 'Edit Purchase Lot' : 'Quick Ledger Entry'),
@@ -4053,6 +4620,7 @@ function QuickEntryModal({ mode, editSale, editPurchase, masters, enrichedPurcha
 }
 
 function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
+  const [printMode, setPrintMode] = useState('STANDARD');
   const [markEdit, setMarkEdit] = useState(sale?.mark || '');
   const [majuriEdit, setMajuriEdit] = useState(sale ? String(sale.majuri || 0) : '0');
   const [billAmtEdit, setBillAmtEdit] = useState(sale ? String(sale.effType === 'CB' ? (nn(sale.billAmount) > 0 ? sale.billAmount : (sale.baseSaleValue ?? 0)) : (nn(sale.billAmount) > 0 ? sale.billAmount : (sale.baseSaleValue ?? 0))) : '0');
@@ -4088,10 +4656,22 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
 
   const handlePrint = () => {
     if (!rr.current) return;
-    printDomNode(() => { const c = rr.current.cloneNode(true); c.style.padding = '12mm'; c.style.maxWidth = '520px'; c.style.margin = '0 auto'; return c; });
+    printDomNode(() => {
+      const c = rr.current.cloneNode(true);
+      if (printMode === 'THERMAL') {
+        c.classList.add('tp-thermal-print');
+        c.style.padding = '2mm';
+        c.style.maxWidth = '76mm';
+      } else {
+        c.style.padding = '12mm';
+        c.style.maxWidth = '520px';
+      }
+      c.style.margin = '0 auto';
+      return c;
+    });
   };
 
-  const dlJpg = () => {
+  const renderChittiCanvas = () => {
     const w = 640, hgt = 520, cv = document.createElement('canvas');
     cv.width = w; cv.height = hgt;
     const ctx = cv.getContext('2d');
@@ -4120,16 +4700,56 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
     drawRow('Net Chitti Payable', fmtINR(netPayable), 400, '#102620', true);
     ctx.textAlign = 'center'; ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#8A8880';
     ctx.fillText('Generated via TradePulse ERP', w / 2, 480);
+    return cv;
+  };
+
+  const dlJpg = () => {
+    const cv = renderChittiCanvas();
     cv.toBlob(blob => { if (blob) { triggerSafeDownload(blob, `Shree_Chitti_${markEdit || 'memo'}_${billRefEdit || 'chitti'}.jpg`); if (showToast) showToast('Customer JPG downloaded!'); } }, 'image/jpeg', 0.95);
   };
 
+  const copyChitti = () => {
+    const cv = renderChittiCanvas();
+    cv.toBlob(async blob => {
+      if (!blob) return;
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          if (showToast) showToast('Chitti image copied! Ready to paste in WhatsApp.');
+          return;
+        }
+      } catch (_) {}
+      const txt = `卐 || SHREE || 卐\nRef #${billRefEdit || sale.id.slice(-4)} • ${fmtDate(sale.date)}\nMark: ${markEdit || '—'}\n${formatItemWithLot(sale.item, sale.lotName)}\n${fmtKG(sale.qty)} @ ₹${sale.sRate}/kg\nGoods Value: ${fmtINR(baseAmt)}\n(+) Majuri: ${fmtINR(majuriAmt)}${mode === 'CB' ? `\n(-) CB Bill Portion: ${fmtINR(billDeducted)}` : ''}\nNet Chitti Payable: ${fmtINR(netPayable)}`;
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); if (showToast) showToast('Copied Chitti summary (no Dalali/Profit).'); } catch (_) { if (showToast) showToast('Copy blocked — use Save JPG.', 'error'); }
+      document.body.removeChild(ta);
+    }, 'image/png');
+  };
+
   return ReactDOM.createPortal(
-    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/55 flex items-center justify-center p-4 overflow-y-auto', onClick: onClose },
+    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto', onClick: onClose },
       h('div', { onClick: e => e.stopPropagation(), className: 'bg-white rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl border border-[#E4E1D8] tp-modal-spring max-h-[92vh] overflow-y-auto' },
         h('div', { className: 'flex items-center justify-between pb-3 border-b border-[#EFECE6]' },
           h('div', null,
             h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Shree Chitti Preview'),
             h('div', { className: 'text-[11px] text-[#6E6D68]' }, `${markEdit || sale.customer} • ${fmtDate(sale.date)}`)
+          ),
+          h('button', { type: 'button', onClick: onClose, className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
+        ),
+
+        h(JellySegmentedBar, {
+          items: [{ id: 'STANDARD', label: 'Standard A4 / JPG' }, { id: 'THERMAL', label: '80mm Thermal' }],
+          value: printMode,
+          onChange: setPrintMode,
+          btnClass: 'px-3 py-1.5 rounded-lg text-[11px] font-bold'
+        }),
+
+        h('div', { ref: rr, className: `border border-[#E4E1D8] rounded-xl overflow-hidden bg-white text-[#141514] ${printMode === 'THERMAL' ? 'max-w-[300px] mx-auto border-dashed border-2 border-[#141514]' : ''}` },
+          h('div', { className: printMode === 'THERMAL' ? 'bg-white text-black p-3 text-center border-b-2 border-dashed border-black' : 'bg-[#102620] text-white p-4 text-center' },
+            h('div', { className: 'font-extrabold text-base tracking-widest' }, '卐 || SHREE || 卐'),
+            h('div', { className: `text-[11px] mt-0.5 ${printMode === 'THERMAL' ? 'text-black font-semibold' : 'text-[#A7F3D0]'}` }, `${fmtDate(sale.date)} • Ref #${billRefEdit || sale.id.slice(-4)}`)
           ),
           h('button', { type: 'button', onClick: onClose, className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
         ),
@@ -4185,7 +4805,8 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
 
         h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
           h('button', { type: 'button', onClick: saveChittiAdjustments, className: `px-3 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Save Chitti'),
-          h('div', { className: 'flex items-center gap-2' },
+          h('div', { className: 'flex flex-wrap items-center gap-2' },
+            h('button', { type: 'button', onClick: copyChitti, className: `px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.ghost}` }, 'Copy Chitti'),
             h('button', { type: 'button', onClick: dlJpg, className: `px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.primary}` }, h(Download, { className: 'w-3.5 h-3.5' }), 'Save Customer JPG'),
             h('button', { type: 'button', onClick: handlePrint, className: `px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.ghost}` }, h(Printer, { className: 'w-3.5 h-3.5' }), 'Print')
           )
@@ -4230,6 +4851,12 @@ function App() {
   const [debugOpen, setDebugOpen] = useState(false);
   const [toasts, setToasts] = useState([]), toastSeq = useRef(0);
   const [soundOn, setSoundOn] = useState(() => { try { return localStorage.getItem(TP_CONFIG.SOUND_KEY) !== '0'; } catch (_) { return true; } });
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('tp_theme_v1') || 'light'; } catch (_) { return 'light'; } });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('tp_theme_v1', theme); } catch (_) {}
+  }, [theme]);
+  const toggleTheme = useCallback(() => setTheme(t => (t === 'dark' ? 'light' : 'dark')), []);
   const [vaultLocked, setVaultLocked] = useState(false);
   const [unlockIntro, setUnlockIntro] = useState(false);
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -4240,7 +4867,7 @@ function App() {
   const [linkProvider, setLinkProvider] = useState('FIREBASE');
   const [linkUrlInput, setLinkUrlInput] = useState('');
   const [linkAnonKeyInput, setLinkAnonKeyInput] = useState('');
-  const [linkVaultIdInput, setLinkVaultIdInput] = useState('miramasala-desk');
+  const [linkVaultIdInput, setLinkVaultIdInput] = useState('my-vault-id');
   const [unlockInput, setUnlockInput] = useState('');
   const [unlockError, setUnlockError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -4557,7 +5184,7 @@ function App() {
     const prov = linkProvider || 'FIREBASE';
     const cleanUrl = linkUrlInput.trim().replace(/\/+$/, '');
     const cleanKey = linkAnonKeyInput.trim();
-    const cleanVid = safeText(linkVaultIdInput || 'miramasala-desk', 80).replace(/[^A-Za-z0-9_-]/g, '_') || 'miramasala-desk';
+    const cleanVid = safeText(linkVaultIdInput || 'my-vault-id', 80).replace(/[^A-Za-z0-9_-]/g, '_') || 'my-vault-id';
     if (!/^https:\/\/[a-zA-Z0-9.-]+/.test(cleanUrl)) { showToast('Enter a valid endpoint URL.', 'error'); return; }
     if (prov === 'SUPABASE' && !cleanKey) { showToast('Enter your Supabase anon / publishable key.', 'error'); return; }
     try { localStorage.removeItem(TP_CONFIG.QUARANTINE_KEY); } catch (_) {}
@@ -4720,21 +5347,22 @@ function App() {
       if (editSeqRef.current !== savedSeqRef.current || pushTimerRef.current) return;
       if (!vaultPassRef.current || !isCloudConfigured(cloudCfgRef.current) || !cloudCfgRef.current?.autoSync) return;
       const remotePlain = await pullEncryptedCloud(vaultPassRef.current, null, false);
-      if (remotePlain && typeof remotePlain === 'object' && String(remotePlain._savedAt || '') > localSavedAtRef.current) {
-        if (pendingRemoteEnvRef.current) localStorage.setItem(TP_CONFIG.LOCAL_KEY, pendingRemoteEnvRef.current);
-        pendingRemoteEnvRef.current = '';
-        localSavedAtRef.current = String(remotePlain._savedAt || '');
-        const clean = {
+      if (remotePlain && typeof remotePlain === 'object') {
+        const remoteClean = {
           sales: Array.isArray(remotePlain.sales) ? remotePlain.sales : [], purchases: Array.isArray(remotePlain.purchases) ? remotePlain.purchases : [],
           bankEntries: Array.isArray(remotePlain.bankEntries) ? remotePlain.bankEntries : [], expenses: Array.isArray(remotePlain.expenses) ? remotePlain.expenses : [],
           outstanding: Array.isArray(remotePlain.outstanding) ? remotePlain.outstanding : [], settings: remotePlain.settings && typeof remotePlain.settings === 'object' ? remotePlain.settings : {},
           masters: remotePlain.masters && typeof remotePlain.masters === 'object' ? { customers: remotePlain.masters.customers || [], suppliers: remotePlain.masters.suppliers || [] } : { customers: [], suppliers: [] }
         };
+        const merged = mergeLedgersByRecord(ledgerRef.current, remoteClean);
+        if (pendingRemoteEnvRef.current) localStorage.setItem(TP_CONFIG.LOCAL_KEY, pendingRemoteEnvRef.current);
+        pendingRemoteEnvRef.current = '';
+        localSavedAtRef.current = String(remotePlain._savedAt || '');
         const hints = Array.isArray(remotePlain._phoneHints) ? remotePlain._phoneHints : phoneHintsRef.current;
-        lastSyncedHashRef.current = computeLedgerDigest(clean, hints);
+        lastSyncedHashRef.current = computeLedgerDigest(merged, hints);
         savedSeqRef.current = editSeqRef.current;
-        setLedger(clean);
-        ledgerRef.current = clean;
+        setLedger(merged);
+        ledgerRef.current = merged;
       }
     };
     const onVis = () => {
@@ -4756,7 +5384,7 @@ function App() {
         setLinkProvider(cloudCfgRef.current?.provider || 'FIREBASE');
         setLinkUrlInput(cloudCfgRef.current?.url || '');
         setLinkAnonKeyInput(cloudCfgRef.current?.anonKey || '');
-        setLinkVaultIdInput(cloudCfgRef.current?.vaultId || 'miramasala-desk');
+        setLinkVaultIdInput(cloudCfgRef.current?.vaultId || 'my-vault-id');
         setLinkModalOpen(true);
         return;
       }
@@ -4772,14 +5400,18 @@ function App() {
   const recordFailedAuth = useCallback(() => {
     const nf = failedAttempts + 1;
     setFailedAttempts(nf);
-    if (nf >= 5) { setCooldownUntil(Date.now() + 30000); setUnlockError('Too many attempts. Wait 30 seconds and try again.'); }
-    else setUnlockError('Incorrect password or PIN.');
+    if (nf >= 5) {
+      setCooldownUntil(Date.now() + 30000);
+      setUnlockError('5 failed attempts. Wait 30 seconds or use 2-of-3 phone recovery below.');
+    } else {
+      setUnlockError(`Incorrect password or PIN. (${nf}/5 attempts before recovery option appears)`);
+    }
   }, [failedAttempts]);
 
   const completeInitialSetup = useCallback(async e => {
     e.preventDefault();
     if (authBusy) return;
-    if (setupPass.trim().length < 4) { setUnlockError('Password or 4-digit PIN must be at least 4 characters.'); return; }
+    if (setupPass.trim().length < 12) { setUnlockError('Use a strong passphrase of at least 12 characters to prevent offline brute-force.'); return; }
     const p1 = TP_Crypto.normalizePhone10(setupPhone1), p2 = TP_Crypto.normalizePhone10(setupPhone2), p3 = TP_Crypto.normalizePhone10(setupPhone3);
     if (!TP_Crypto.isValidPhone10(p1) || !TP_Crypto.isValidPhone10(p2) || !TP_Crypto.isValidPhone10(p3)) { setUnlockError('Enter 3 valid 10-digit mobile numbers.'); return; }
     if (p1 === p2 || p1 === p3 || p2 === p3) { setUnlockError('All 3 trusted phone numbers must be distinct.'); return; }
@@ -4815,8 +5447,9 @@ function App() {
       if (!plain || typeof plain !== 'object') throw new Error('Vault data is unreadable or corrupted.');
       const remotePlain = await pullEncryptedCloud(unlockInput, null, true);
       let adopted = false;
-      if (remotePlain && String(remotePlain._savedAt || '') > String(plain._savedAt || '')) {
-        plain = remotePlain;
+      if (remotePlain && typeof remotePlain === 'object') {
+        const merged = mergeLedgersByRecord(plain, remotePlain);
+        plain = { ...plain, ...merged, _savedAt: remotePlain._savedAt || plain._savedAt };
         adopted = true;
         if (pendingRemoteEnvRef.current) localStorage.setItem(TP_CONFIG.LOCAL_KEY, pendingRemoteEnvRef.current);
       }
@@ -4854,7 +5487,7 @@ function App() {
     if (Date.now() < cooldownUntil) { setUnlockError(`Please wait ${Math.ceil((cooldownUntil - Date.now()) / 1000)}s before retrying.`); return; }
     const a = TP_Crypto.normalizePhone10(recPhoneA), b = TP_Crypto.normalizePhone10(recPhoneB);
     if (!TP_Crypto.isValidPhone10(a) || !TP_Crypto.isValidPhone10(b) || a === b) { setUnlockError('Enter 2 distinct valid 10-digit registered phone numbers.'); return; }
-    if (recNewPass.trim().length < 4) { setUnlockError('New password or PIN must be at least 4 characters.'); return; }
+    if (recNewPass.trim().length < 12) { setUnlockError('New passphrase must be at least 12 characters.'); return; }
     setAuthBusy(true); setUnlockError('');
     try {
       const rawStr = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || '';
@@ -4984,15 +5617,16 @@ function App() {
   const saveSale = useCallback(async row => {
     if (!row.id) {
       const { duplicates } = TP_Dedup.detect([row], ledgerRef.current.sales || [], 'SALE');
-      if (duplicates.length > 0 && !window.confirm(`Duplicate sale detected:\n${TP_Dedup.describe(row, 'SALE')}\n\nSave anyway?`)) {
+      if (duplicates.length > 0 && !(await TPX.ask({ title: 'Duplicate sale detected', msg: `${TP_Dedup.describe(row, 'SALE')}\n\nSave anyway?`, btn: 'Save Anyway' }))) {
         return;
       }
     }
+    const nowTs = new Date().toISOString();
     commitLedger(prev => {
       const list = prev.sales || [];
       const nextSales = row.id
-        ? list.map(s => (s.id === row.id ? { ...s, ...row } : s))
-        : [{ ...row, id: `sale_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }, ...list];
+        ? list.map(s => (s.id === row.id ? { ...s, ...row, updatedAt: nowTs } : s))
+        : [{ ...row, id: `sale_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, updatedAt: nowTs }, ...list];
       const next = { ...prev, sales: nextSales };
       return row.mark ? propagatePartyMark(next, 'CUSTOMER', row.customer, row.mark) : next;
     });
@@ -5002,15 +5636,16 @@ function App() {
   const savePurchase = useCallback(async row => {
     if (!row.id) {
       const { duplicates } = TP_Dedup.detect([row], ledgerRef.current.purchases || [], 'PURCHASE');
-      if (duplicates.length > 0 && !window.confirm(`Duplicate purchase detected:\n${TP_Dedup.describe(row, 'PURCHASE')}\n\nSave anyway?`)) {
+      if (duplicates.length > 0 && !(await TPX.ask({ title: 'Duplicate purchase detected', msg: `${TP_Dedup.describe(row, 'PURCHASE')}\n\nSave anyway?`, btn: 'Save Anyway' }))) {
         return;
       }
     }
+    const nowTs = new Date().toISOString();
     commitLedger(prev => {
       const list = prev.purchases || [];
       const nextPurchases = row.id
-        ? list.map(p => (p.id === row.id ? { ...p, ...row } : p))
-        : [{ ...row, id: `pur_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }, ...list];
+        ? list.map(p => (p.id === row.id ? { ...p, ...row, updatedAt: nowTs } : p))
+        : [{ ...row, id: `pur_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, updatedAt: nowTs }, ...list];
       const next = { ...prev, purchases: nextPurchases };
       return row.mark ? propagatePartyMark(next, 'SUPPLIER', row.supplier, row.mark) : next;
     });
@@ -5018,9 +5653,9 @@ function App() {
   }, [commitLedger, propagatePartyMark, showToast]);
 
   const saveBank = useCallback(async row => {
-    const entry = { ...row, billType: row.billType || 'ZERO' };
+    const entry = { ...row, billType: row.billType || 'ZERO', updatedAt: new Date().toISOString() };
     const { duplicates } = TP_Dedup.detect([entry], ledgerRef.current.bankEntries || [], 'BANK');
-    if (duplicates.length > 0 && !window.confirm(`Duplicate cash/bank entry detected:\n${TP_Dedup.describe(entry, 'BANK')}\n\nSave anyway?`)) {
+    if (duplicates.length > 0 && !(await TPX.ask({ title: 'Duplicate cash/bank entry detected', msg: `${TP_Dedup.describe(entry, 'BANK')}\n\nSave anyway?`, btn: 'Save Anyway' }))) {
       return;
     }
     commitLedger(prev => ({ ...prev, bankEntries: [{ ...entry, id: `bnk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }, ...(prev.bankEntries || [])] }));
@@ -5028,11 +5663,12 @@ function App() {
   }, [commitLedger, showToast]);
 
   const saveExpense = useCallback(async row => {
-    const { duplicates } = TP_Dedup.detect([row], ledgerRef.current.expenses || [], 'EXPENSE');
-    if (duplicates.length > 0 && !window.confirm(`Duplicate expense detected:\n${TP_Dedup.describe(row, 'EXPENSE')}\n\nSave anyway?`)) {
+    const entry = { ...row, updatedAt: new Date().toISOString() };
+    const { duplicates } = TP_Dedup.detect([entry], ledgerRef.current.expenses || [], 'EXPENSE');
+    if (duplicates.length > 0 && !(await TPX.ask({ title: 'Duplicate expense detected', msg: `${TP_Dedup.describe(entry, 'EXPENSE')}\n\nSave anyway?`, btn: 'Save Anyway' }))) {
       return;
     }
-    commitLedger(prev => ({ ...prev, expenses: [{ ...row, id: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }, ...(prev.expenses || [])] }));
+    commitLedger(prev => ({ ...prev, expenses: [{ ...entry, id: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }, ...(prev.expenses || [])] }));
     showToast('Expense logged.');
   }, [commitLedger, showToast]);
 
@@ -5196,7 +5832,7 @@ function App() {
       setLinkProvider(cloudCfgRef.current?.provider || 'FIREBASE');
       setLinkUrlInput(cloudCfgRef.current?.url || '');
       setLinkAnonKeyInput(cloudCfgRef.current?.anonKey || '');
-      setLinkVaultIdInput(cloudCfgRef.current?.vaultId || 'miramasala-desk');
+      setLinkVaultIdInput(cloudCfgRef.current?.vaultId || 'my-vault-id');
       setLinkModalOpen(true);
     }
   };
@@ -5211,7 +5847,7 @@ function App() {
   }
 
   if (needsSetup || vaultLocked) {
-    const validSetupPass = setupPass.trim().length >= 4;
+    const validSetupPass = setupPass.trim().length >= 12;
     const p1Clean = TP_Crypto.normalizePhone10(setupPhone1), p2Clean = TP_Crypto.normalizePhone10(setupPhone2), p3Clean = TP_Crypto.normalizePhone10(setupPhone3);
     const p1Ok = TP_Crypto.isValidPhone10(p1Clean);
     const p2Ok = TP_Crypto.isValidPhone10(p2Clean) && p2Clean !== p1Clean;
@@ -5219,7 +5855,7 @@ function App() {
     const recAClean = TP_Crypto.normalizePhone10(recPhoneA), recBClean = TP_Crypto.normalizePhone10(recPhoneB);
     const recAOk = TP_Crypto.isValidPhone10(recAClean);
     const recBOk = TP_Crypto.isValidPhone10(recBClean) && recBClean !== recAClean;
-    const recPassOk = recNewPass.trim().length >= 4;
+    const recPassOk = recNewPass.trim().length >= 12;
 
     const statusChip = (ok, touched) => {
       if (!touched) return null;
@@ -5245,24 +5881,27 @@ function App() {
         h('div', { className: 'flex items-center justify-between' },
           h('div', { className: 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] text-white/75' },
             h('span', { className: 'w-2 h-2 rounded-full bg-[#00F5A0] animate-pulse' }),
-            h('span', null, 'AES-256-GCM • 2m Auto-Lock'),
+            h('span', null, 'AES-256-GCM • 150s Auto-Lock'),
             h('button', { type: 'button', onClick: guardedWipe, 'aria-label': 'Status', className: 'ml-0.5 text-white/40 hover:text-white/80 leading-none' }, '•')
           ),
           h('button', { type: 'button', onClick: handleSecretPillTap, className: 'px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-white/80 select-none' }, 'IN • ₹ INR')
         ),
         h('div', { className: 'text-center space-y-1.5 pt-1' },
           h('h1', { className: 'text-2xl sm:text-3xl font-extrabold tracking-tight text-white' }, needsSetup ? 'Welcome to TradePulse!' : recoverMode ? 'Revive Your Vault' : 'Welcome back!'),
-          h('p', { className: 'text-xs text-white/60' }, needsSetup ? 'Create your encrypted vault to get started' : recoverMode ? 'Verify any 2 of your 3 registered numbers to set a new password' : 'Enter your password or 4-digit PIN to unlock your desk')
+          h('p', { className: 'text-xs text-white/60' }, needsSetup ? 'Create your encrypted vault to get started' : recoverMode ? 'Verify any 2 of your 3 registered numbers to set a new password' : 'Enter your 12+ character passphrase to unlock your desk')
         ),
         envWarning && h('div', { className: 'p-2.5 rounded-xl bg-[#FEF3C7]/15 border border-[#FDE68A]/40 text-xs font-semibold text-[#FDE68A]' }, envWarning),
         needsSetup
           ? h('form', { onSubmit: completeInitialSetup, className: 'space-y-3.5 text-xs' },
               h('div', { className: `tp-auth-field ${setupPass.length > 0 ? (validSetupPass ? 'is-valid' : 'is-invalid') : ''}` },
-                h('span', { className: 'tp-auth-legend' }, 'Password or 4-Digit PIN (min 4 chars)'),
+                h('span', { className: 'tp-auth-legend' }, 'Strong Vault Passphrase (min 12 chars)'),
                 h('div', { className: 'flex items-center gap-2' },
-                  h('input', { type: 'password', required: true, autoFocus: true, value: setupPass, onChange: e => { setSetupPass(e.target.value); setUnlockError(''); }, placeholder: '••••', className: 'flex-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/30 outline-none' }),
+                  h('input', { type: 'password', required: true, autoFocus: true, value: setupPass, onChange: e => { setSetupPass(e.target.value); setUnlockError(''); }, placeholder: '12+ chars (letters, numbers, symbols)', className: 'flex-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/30 outline-none' }),
                   statusChip(validSetupPass, setupPass.length > 0)
                 )
+              ),
+              h('div', { className: 'p-2.5 rounded-xl bg-[#FEF3C7]/10 border border-[#FDE68A]/30 text-[11px] text-[#FDE68A]' },
+                'Security tip: Avoid publicly listed business phone numbers for recovery.'
               ),
               [
                 { idx: 1, val: setupPhone1, setVal: setSetupPhone1, hint: setupHint1, setHint: setSetupHint1, ok: p1Ok, clean: p1Clean },
@@ -5303,7 +5942,8 @@ function App() {
                   )
                 ),
                 unlockError && h('div', { className: 'p-2.5 rounded-xl bg-[#FF2A85]/15 border border-[#FF2A85]/40 text-xs font-semibold text-[#FDA4AF]' }, unlockError),
-                h('button', { type: 'submit', disabled: authBusy, className: `w-full py-3 rounded-xl text-xs font-extrabold tracking-wide ${BTN.primary}` }, authBusy ? 'Verifying 2-of-3 Keys…' : 'Revive Vault & Reset PIN')
+                h('button', { type: 'submit', disabled: authBusy, className: `w-full py-3 rounded-xl text-xs font-extrabold tracking-wide ${BTN.primary}` }, authBusy ? 'Verifying 2-of-3 Keys…' : 'Revive Vault & Reset PIN'),
+                h('button', { type: 'button', onClick: () => { setRecoverMode(false); setUnlockError(''); }, className: 'w-full py-2 text-[11px] font-semibold text-white/60 hover:text-white transition-colors' }, '← Back to Password Unlock')
               )
             : h('form', { onSubmit: unlockVault, className: 'space-y-3.5 text-xs' },
                 h('div', { className: 'tp-auth-field' },
@@ -5311,7 +5951,12 @@ function App() {
                   h('input', { type: 'password', required: true, autoFocus: true, value: unlockInput, onChange: e => { setUnlockInput(e.target.value); setUnlockError(''); }, placeholder: '••••', className: 'w-full bg-transparent text-base font-bold text-white placeholder:text-white/30 outline-none tracking-widest' })
                 ),
                 unlockError && h('div', { className: 'p-2.5 rounded-xl bg-[#FF2A85]/15 border border-[#FF2A85]/40 text-xs font-semibold text-[#FDA4AF]' }, unlockError),
-                h('button', { type: 'submit', disabled: authBusy, className: `w-full py-3 rounded-xl text-xs font-extrabold tracking-wide ${BTN.primary}` }, authBusy ? 'Decrypting Vault…' : 'Unlock TradePulse Desk')
+                h('button', { type: 'submit', disabled: authBusy, className: `w-full py-3 rounded-xl text-xs font-extrabold tracking-wide ${BTN.primary}` }, authBusy ? 'Decrypting Vault…' : 'Unlock TradePulse Desk'),
+                failedAttempts >= 5 && h('button', {
+                  type: 'button',
+                  onClick: () => { setRecoverMode(true); setUnlockError(''); },
+                  className: 'w-full py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-[#10D98E]/40 text-[#6EE7B7] font-bold text-xs transition-colors'
+                }, 'Forgot Password? Recover with 2 of 3 Phones')
               )
       ),
       linkModalOpen && ReactDOM.createPortal(
@@ -5335,7 +5980,7 @@ function App() {
             ),
             h('div', null,
               h('label', { className: 'block text-[10px] font-bold uppercase text-white/60 mb-1' }, 'Vault Sync ID'),
-              h('input', { type: 'text', required: true, value: linkVaultIdInput, onChange: e => setLinkVaultIdInput(e.target.value), placeholder: 'miramasala-desk', className: 'w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 font-bold text-white outline-none' })
+              h('input', { type: 'text', required: true, value: linkVaultIdInput, onChange: e => setLinkVaultIdInput(e.target.value), placeholder: 'my-vault-id', className: 'w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 font-bold text-white outline-none' })
             ),
             h('div', { className: 'flex justify-end gap-2 pt-1' },
               h('button', { type: 'button', onClick: () => setLinkModalOpen(false), className: 'px-3.5 py-2 rounded-xl bg-white/10 font-semibold' }, 'Cancel'),
@@ -5361,12 +6006,12 @@ function App() {
   const tabViews = [
     tab === 'DEALS' && h(UnifiedDealsView, { data, subTab: dealsTab, setSubTab: setDealsTab, onEditSale: s => { setEditSale(s); setEditPurchase(null); setQuickOpen(true); }, onEditPurchase: p => { setEditPurchase(p); setEditSale(null); setQuickOpen(true); }, onDeleteSale: delSale, onDeletePurchase: delPur, onOpenKasarReturn: setKasarSale, onOpenReceipt: setReceiptSaleId, onAutoMatch: autoMatchDeals, onQuick: openQuick, showToast, onBulkSales: (ids, patch) => gate(patch.delete && ids, `${ids.length} sale${ids.length > 1 ? 's' : ''}`, () => commitLedger(pr => { const set = new Set(ids); if (patch.delete) return { ...pr, sales: (pr.sales || []).filter(s => !set.has(s.id)) }; const map = patch.autoRemap ? new Map(computeAutoMatchPatches(pr.sales || [], pr.purchases || []).map(x => [x.id, x.patch])) : null; return { ...pr, sales: (pr.sales || []).map(s => (set.has(s.id) ? { ...s, ...(map?.get(s.id) || {}), ...patch } : s)) }; })), onBulkPurchases: (ids, patch) => gate(patch.delete && ids, `${ids.length} purchase lot${ids.length > 1 ? 's' : ''}`, () => commitLedger(pr => { const set = new Set(ids); if (patch.delete) return { ...pr, purchases: (pr.purchases || []).filter(p => !set.has(p.id)) }; return { ...pr, purchases: (pr.purchases || []).map(p => (set.has(p.id) ? { ...p, ...patch } : p)) }; })) }),
     tab === 'KHATA' && h(PartyCashKhataView, { data, selectedFY, khataFocus, onClearFocus: () => setKhataFocus(null), onQuick: openQuick, onDeleteBank: delBank, showToast }),
-    tab === 'BANK' && h(BankExpensesView, { data, selectedFY, onQuick: openQuick, onDeleteBank: delBank, onDeleteExpense: delExp }),
+    tab === 'BANK' && h(BankExpensesView, { data, selectedFY, onQuick: openQuick, onDeleteBank: delBank, onDeleteExpense: delExp, onImportBankFiles: handleImportFiles, showToast }),
     tab === 'TALLY' && h(TallyOutstandingView, { data, onImportFiles: handleImportFiles, importHistory, onRollbackImport: TPX.guard({ title: 'Remove this imported batch?', msg: 'Every row from this import is removed. Undo is available right after.', btn: 'Remove' }, rollbackImportBatch), onPurgeAllImported: TPX.guard({ title: 'Remove ALL imported data?', msg: 'All rows that came from XML/CSV imports are deleted. Undo is available right after.', btn: 'Remove all' }, purgeAllImportedData), purgeProgress, dedupPrompt, onResolveDedup: resolveDedupPrompt, onCloseDedup: () => setDedupPrompt(null), onClearOutstanding: TPX.guard({ title: 'Clear all outstanding?', msg: 'Every outstanding balance row is cleared. Undo is available right after.', btn: 'Clear all' }, () => commitLedger(pr => ({ ...pr, outstanding: [] }))), onSetManualOs: setManualPartyOs, showToast }),
     tab === 'MASTERS' && h(MastersBackupView, { targets, setTargets, selectedFY, masters: data.masters, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), onDeleteParty: (r, nm) => delGate(`${r}:${nm}`, `party ${nm}`, () => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; return { ...pr, masters: { ...(pr.masters || {}), [k]: (pr.masters?.[k] || []).filter(x => normKey(x.name) !== normKey(nm)) } }; })), onExportJson: () => triggerSafeDownload(new Blob([JSON.stringify(ledgerRef.current, null, 2)], { type: 'application/json' }), `TradePulse_Backup_${todayISO()}.json`), onExportEncryptedVault: async () => { const env = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; triggerSafeDownload(new Blob([env], { type: 'application/json' }), `TradePulse_Vault_${todayISO()}.tpvault`); }, onExportCsv: () => downloadCsv(`TradePulse_Sales_${todayISO()}.csv`, ['Date', 'BillNo', 'Mode', 'Customer', 'Item', 'Qty', 'Rate', 'Amount', 'Profit'], data.enrichedSales.map(s => [s.date, s.voucherNo, s.effType, s.customer, s.item, s.qty, s.sRate, s.baseSaleValue, s.totalProfit])), onChangePassword: handleChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud: verifyCloudConnection, onPullNow: async () => { const rp = await pullEncryptedCloud(vaultPassRef.current, cloudCfgRef.current, true); if (rp) { if (pendingRemoteEnvRef.current) localStorage.setItem(TP_CONFIG.LOCAL_KEY, pendingRemoteEnvRef.current); pendingRemoteEnvRef.current = ''; commitLedger(rp, false); showToast('Pulled latest vault from cloud.'); } else showToast('Vault already up to date or no cloud changes.'); }, onPushNow: async () => { await flushLocalSnapshot(true); const env = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; const ok = await pushEncryptedCloud(env, cloudCfgRef.current); showToast(ok ? 'Pushed encrypted vault to cloud.' : 'Cloud push failed — check settings.', ok ? 'success' : 'error'); }, onDeleteCloud: TPX.guard({ title: 'Delete the cloud vault?', msg: 'This permanently removes the vault from the cloud. It cannot be undone.', btn: 'Delete cloud vault' }, deleteCloudVault), showToast })
   ];
   return h('div', { className: 'tp-desk-bg min-h-screen' },
-    !isDesktop && h(MobileEmeraldShell, { tab, setTab, selectedFY, setSelectedFY: pickFY, targets, availableFYs, data, openQuick, openReceipt: setReceiptSaleId, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow: lockVaultNow, onPanicWipe: guardedWipe, undoRedo: undoRedoBtns },
+    !isDesktop && h(MobileEmeraldShell, { tab, setTab, selectedFY, setSelectedFY: pickFY, targets, availableFYs, data, openQuick, openReceipt: setReceiptSaleId, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow: lockVaultNow, onPanicWipe: guardedWipe, undoRedo: undoRedoBtns, theme, onToggleTheme: toggleTheme },
         ...tabViews
     ),
     isDesktop && h('div', { className: 'w-full max-w-none px-3 sm:px-5 lg:px-6 py-5 space-y-5' },
@@ -5404,6 +6049,7 @@ function App() {
         h('div', { className: 'flex items-center gap-2' },
           undoRedoBtns,
           h('button', { type: 'button', onClick: () => setCmdOpen(true), title: 'Search (Ctrl+K)', className: `p-2 rounded-xl ${BTN.ghost}` }, h(Search, { className: 'w-3.5 h-3.5' })),
+          h('button', { type: 'button', onClick: toggleTheme, title: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Night Mode', 'aria-label': 'Toggle Dark Mode', className: `p-2 rounded-xl ${BTN.ghost}` }, theme === 'dark' ? h(Sun, { className: 'w-3.5 h-3.5' }) : h(Moon, { className: 'w-3.5 h-3.5' })),
           h('button', { type: 'button', onClick: () => { const nx = !soundOn; setSoundOn(nx); try { localStorage.setItem(TP_CONFIG.SOUND_KEY, nx ? '1' : '0'); } catch (_) {} }, title: 'Toggle Sound', className: `p-2 rounded-xl ${BTN.ghost}` }, soundOn ? h(Volume2, { className: 'w-3.5 h-3.5' }) : h(VolumeX, { className: 'w-3.5 h-3.5' })),
           h('select', { 'aria-label': 'Financial Year', value: selectedFY, onChange: e => pickFY(e.target.value), className: 'bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 text-xs font-bold tabular-nums outline-none' },
             availableFYs.map(fy => h('option', { key: fy, value: fy }, fy)),
