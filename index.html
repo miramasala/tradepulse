@@ -107,12 +107,12 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 @keyframes tpMoneyWaveB{0%{transform:translate3d(10%,-4%,0) rotate(360deg) scale(1.05)}50%{transform:translate3d(-12%,5%,0) rotate(180deg) scale(.96)}100%{transform:translate3d(10%,-4%,0) rotate(0deg) scale(1.05)}}
 @keyframes tpMoneyFlowSheen{0%{transform:translate3d(-40%,0,0) skewX(-18deg);opacity:.12}50%{transform:translate3d(40%,0,0) skewX(-18deg);opacity:.26}100%{transform:translate3d(-40%,0,0) skewX(-18deg);opacity:.12}}
 @keyframes tpBarShimmer{0%{transform:translateX(-120%)}100%{transform:translateX(220%)}}
-@keyframes tpAccordionMorph{0%{opacity:0;transform:translateY(-10px) scaleY(.92);filter:blur(2px)}100%{opacity:1;transform:translateY(0) scaleY(1);filter:blur(0)}}
-.tp-accordion-morph{transform-origin:top center;will-change:transform,opacity;animation:tpAccordionMorph 280ms var(--tp-spring) both}
+@keyframes tpAccordionMorph{0%{opacity:0;transform:translateY(-8px) scaleY(.94)}100%{opacity:1;transform:translateY(0) scaleY(1)}}
+.tp-accordion-morph{transform-origin:top center;will-change:transform,opacity;animation:tpAccordionMorph 260ms var(--tp-spring) both}
 .tp-table-scroll thead tr{background:linear-gradient(90deg,#F1EFE7 0%,#EBF5F1 50%,#FAF6EA 100%);background-size:200% 100%;animation:tpGradientFlow 12s ease infinite}
 .tp-table-scroll tbody tr{position:relative;transition:transform 260ms var(--tp-spring),background 220ms ease,box-shadow 220ms ease}
-.tp-table-scroll tbody tr:hover{background:linear-gradient(90deg,rgba(235,245,241,.92) 0%,rgba(255,255,255,.98) 50%,rgba(254,243,199,.65) 100%)!important;box-shadow:inset 3px 0 0 #116D51,0 6px 18px -10px rgba(17,109,81,.24)}
-.tp-bar-live{position:relative;overflow:hidden;background-size:220% 100%;animation:tpGradientFlow 6s ease infinite;transition:width 700ms var(--tp-ease-out),filter 220ms ease,box-shadow 220ms ease}
+.tp-table-scroll tbody tr:not([style*="FED7AA"]):not([style*="D4FF33"]):hover{background:linear-gradient(90deg,rgba(235,245,241,.92) 0%,rgba(255,255,255,.98) 50%,rgba(254,243,199,.65) 100%)!important;box-shadow:inset 3px 0 0 #116D51,0 6px 18px -10px rgba(17,109,81,.24)}
+.tp-table-scroll tbody tr[style*="FED7AA"]:hover,.tp-table-scroll tbody tr[style*="D4FF33"]:hover{filter:brightness(.96);box-shadow:inset 3px 0 0 #116D51}
 .tp-bar-live::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.45) 50%,transparent 100%);transform:translateX(-120%);pointer-events:none}
 .tp-bar-live:hover::after,button:hover .tp-bar-live::after,.group:hover .tp-bar-live::after{animation:tpBarShimmer 900ms var(--tp-ease-out) both}
 .tp-bar-pos{background:linear-gradient(90deg,#065F46 0%,#116D51 40%,#10D98E 75%,#34D399 100%);box-shadow:0 0 12px -4px rgba(16,217,142,.55)}
@@ -136,7 +136,8 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 [data-theme="dark"] .tp-table-scroll{background:#111816!important;border-color:#23312C!important;color:#E5ECE9!important}
 [data-theme="dark"] .tp-table-scroll thead tr{background:linear-gradient(90deg,#151E1B 0%,#182621 100%)!important;color:#9CA3AF!important}
 [data-theme="dark"] .tp-table-scroll tbody tr{border-color:#1E2A26!important}
-[data-theme="dark"] .tp-table-scroll tbody tr:hover{background:rgba(16,217,142,.08)!important}
+[data-theme="dark"] .tp-table-scroll tbody tr:not([style*="FED7AA"]):not([style*="D4FF33"]):hover{background:rgba(16,217,142,.08)!important}
+[data-theme="dark"] .hover\:bg-\[\#F7F6F2\]:hover{background-color:#1F2C27!important}
 [data-theme="dark"] .text-\[\#141514\],[data-theme="dark"] .text-\[\#102620\],[data-theme="dark"] .text-\[\#3F3E3A\]{color:#F1F5F4!important}
 [data-theme="dark"] .text-\[\#4A4945\],[data-theme="dark"] .text-\[\#57554E\]{color:#CBD5D1!important}
 [data-theme="dark"] .text-\[\#6E6D68\],[data-theme="dark"] .text-\[\#8A8880\]{color:#94A39D!important}
@@ -150,6 +151,30 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 [data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:#6B7C75!important}
 [data-theme="dark"] .tp-btn.bg-gradient-to-b{background:linear-gradient(180deg,#1A2421,#131B18)!important;color:#F1F5F4!important;border-color:#2B3D36!important}
 [data-theme="dark"] tr[style*="FED7AA"] *,[data-theme="dark"] tr[style*="D4FF33"] *{color:#141514!important}
+/* ==== PREMIUM LIQUID-GLASS ANIMATIONS & TEXTURES ==== */
+:root{--ease-elastic:cubic-bezier(0.68,-0.55,0.265,1.55);--ease-smooth:cubic-bezier(0.16,1,0.3,1)}
+.tp-mesh-bg{position:fixed;inset:0;z-index:-2;background:#F7F6F2;overflow:hidden;pointer-events:none}
+[data-theme="dark"] .tp-mesh-bg{background:#090C0B}
+.tp-mesh-blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.22;animation:tpBlobFloat 20s infinite alternate ease-in-out}
+[data-theme="dark"] .tp-mesh-blob{opacity:0.35}
+.tp-blob-1{top:-10%;left:-10%;width:50vw;height:50vw;background:#116D51;animation-delay:0s}
+.tp-blob-2{bottom:-10%;right:-10%;width:60vw;height:60vw;background:#0ea5e9;animation-delay:-5s}
+.tp-blob-3{top:40%;left:40%;width:40vw;height:40vw;background:#f59e0b;animation-delay:-10s;opacity:0.16}
+@keyframes tpBlobFloat{0%{transform:translate(0,0) scale(1)}100%{transform:translate(10%,10%) scale(1.1)}}
+.tp-noise{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0.035;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")}
+.tp-glass-card{position:relative;overflow:hidden;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform 0.3s var(--ease-smooth),box-shadow 0.3s var(--ease-smooth),border-color 0.3s ease}
+.tp-glass-card::before{content:"";position:absolute;inset:0;background:radial-gradient(600px circle at var(--mouse-x,50%) var(--mouse-y,50%),rgba(16,217,142,0.12),transparent 42%);opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:1}
+.tp-glass-card:hover::before{opacity:1}
+.tp-glass-card:hover{transform:translateY(-2px);box-shadow:0 12px 36px 0 rgba(17,109,81,0.16)}
+.tp-liquid-btn{position:relative;overflow:hidden;isolation:isolate;transition:transform 0.2s var(--ease-elastic)}
+.tp-liquid-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent,rgba(255,255,255,0.32),transparent);transform:translateX(-100%);transition:transform 0.6s;z-index:-1}
+.tp-liquid-btn:hover::after{transform:translateX(100%)}
+.tp-liquid-btn:active{transform:scale(0.95)}
+.tp-page-morph{animation:tpMorphIn 0.52s var(--ease-smooth) both}
+@keyframes tpMorphIn{0%{opacity:0;transform:translateY(16px) scale(0.985)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.tp-modal-3d{animation:tpModal3d 0.45s var(--ease-elastic) both;transform-origin:center center}
+@keyframes tpModal3d{0%{opacity:0;transform:perspective(1000px) rotateX(8deg) translateY(24px) scale(0.96)}100%{opacity:1;transform:perspective(1000px) rotateX(0) translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.tp-mesh-blob,.tp-page-morph,.tp-modal-3d{animation:none!important}.tp-glass-card{transition:none!important}}
 @page{size:A4;margin:10mm}
 @page thermal{size:80mm auto;margin:2mm}
 @media print{.tp-thermal-print{page:thermal;max-width:76mm!important;padding:2mm!important}}
@@ -2409,52 +2434,220 @@ function MonthlyProfitChart({ sales, height = 96 }) {
   );
 }
 
-function PartyPLView({ data }) {
-  const [side, setSide] = useState('CUSTOMER');
-  const rows = useMemo(() => {
-    if (side === 'CUSTOMER') {
-      const m = new Map();
-      data.enrichedSales.forEach(s => {
-        const k = normKey(s.customer);
-        if (!k) return;
-        const c = m.get(k) || { party: s.customer, volume: 0, qty: 0, profit: 0, brokerage: 0, spread: 0, deals: 0, brokSum: 0 };
-        c.volume += s.baseSaleValue; c.qty += s.qty; c.brokSum += s.brokPct;
-        if (!s.needsLotMap) { c.profit += s.totalProfit; c.brokerage += s.brokerage; c.spread += s.spread; }
-        c.deals += 1; m.set(k, c);
-      });
-      return [...m.values()].map(c => ({ ...c, avgBrok: c.deals > 0 ? r2(c.brokSum / c.deals) : 0, avgSpreadPerKg: c.qty > 0 ? r2(c.spread / c.qty) : 0 })).sort((a, b) => b.profit - a.profit);
-    }
-    const m = new Map();
-    data.enrichedPurchases.forEach(p => {
-      const k = normKey(p.supplier);
-      if (!k) return;
-      const c = m.get(k) || { party: p.supplier, volume: 0, totalQty: 0, soldQty: 0, stockValue: 0, deals: 0 };
-      c.volume += p.totalCost; c.totalQty += p.totalQty; c.soldQty += p.soldQty; c.stockValue += p.stockValue; c.deals += 1; m.set(k, c);
+function PriceTrendChartsWidget({ data, idx, closed, renderWidgetHeader }) {
+  const allCommodities = useMemo(() => {
+    const counts = new Map();
+    (data.allEnrichedSales || []).forEach(s => {
+      const k = normKey(s.item);
+      if (k && nn(s.sRate) > 0) counts.set(k, (counts.get(k) || 0) + 1);
     });
-    return [...m.values()].sort((a, b) => b.volume - a.volume);
-  }, [data.enrichedSales, data.enrichedPurchases, side]);
-  return h('div', { className: 'space-y-3' },
-    h(JellySegmentedBar, { items: [{ id: 'CUSTOMER', label: 'Customers P&L' }, { id: 'SUPPLIER', label: 'Suppliers P&L' }], value: side, onChange: setSide }),
-    rows.length === 0
-      ? h('div', { className: 'text-xs text-[#6E6D68] py-8 text-center bg-white rounded-2xl border border-[#E4E1D8]' }, 'No records in selected FY')
-      : h('div', { className: 'bg-white rounded-2xl border border-[#E4E1D8] overflow-hidden divide-y divide-[#F2EFE9]' },
-          rows.map((r, i) => h('div', { key: r.party, style: { '--stagger-i': Math.min(i, 10) }, className: 'tp-stagger-item px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] transition-colors' },
-            h('div', { className: 'min-w-0 flex-1' },
-              h('div', { className: 'font-bold text-xs text-[#141514] truncate' }, r.party),
-              h('div', { className: 'text-[10px] text-[#6E6D68] tabular-nums mt-0.5' },
-                side === 'CUSTOMER'
-                  ? `${r.deals} deals • Avg Dalali ${r.avgBrok}% (${fmtINR(r.brokerage)}) • Spread ₹${r.avgSpreadPerKg}/kg`
-                  : `${r.deals} lots • Sold ${r.totalQty > 0 ? Math.round(r.soldQty / r.totalQty * 100) : 0}% • Stock Value ${fmtINR(r.stockValue)}`
+    (data.allEnrichedPurchases || []).forEach(p => {
+      const k = normKey(p.item);
+      if (k && nn(p.rate) > 0) counts.set(k, (counts.get(k) || 0) + 1);
+    });
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  }, [data.allEnrichedSales, data.allEnrichedPurchases]);
+
+  const [selectedItem, setSelectedItem] = useState('');
+  const [showMA, setShowMA] = useState(true);
+  const [seriesView, setSeriesView] = useState('BOTH');
+  const activeItem = allCommodities.includes(selectedItem) ? selectedItem : (allCommodities[0] || '');
+
+  const analysis = useMemo(() => {
+    if (!activeItem) return { points: [], maPoints: [], seasonal: [], yoy: [], bestBuy: null, bestSell: null, minP: 0, maxP: 1 };
+    const byDate = new Map();
+    const byMonth = Array.from({ length: 12 }, (_, m) => ({ m, name: _MONTHS_SHORT[m], sSum: 0, sN: 0, pSum: 0, pN: 0 }));
+    const byFy = new Map();
+
+    const addSale = s => {
+      const r = nn(s.sRate);
+      if (normKey(s.item) !== activeItem || !s.date || r <= 0) return;
+      const cur = byDate.get(s.date) || { date: s.date, sSum: 0, sN: 0, pSum: 0, pN: 0 };
+      cur.sSum += r; cur.sN += 1; byDate.set(s.date, cur);
+      const mi = Math.max(0, Math.min(11, (parseInt(s.date.slice(5, 7), 10) || 1) - 1));
+      byMonth[mi].sSum += r; byMonth[mi].sN += 1;
+      const fy = getIndianFY(s.date);
+      const fc = byFy.get(fy) || { fy, sSum: 0, sN: 0, pSum: 0, pN: 0 };
+      fc.sSum += r; fc.sN += 1; byFy.set(fy, fc);
+    };
+    const addPur = p => {
+      const r = nn(p.rate);
+      if (normKey(p.item) !== activeItem || !p.date || r <= 0) return;
+      const cur = byDate.get(p.date) || { date: p.date, sSum: 0, sN: 0, pSum: 0, pN: 0 };
+      cur.pSum += r; cur.pN += 1; byDate.set(p.date, cur);
+      const mi = Math.max(0, Math.min(11, (parseInt(p.date.slice(5, 7), 10) || 1) - 1));
+      byMonth[mi].pSum += r; byMonth[mi].pN += 1;
+      const fy = getIndianFY(p.date);
+      const fc = byFy.get(fy) || { fy, sSum: 0, sN: 0, pSum: 0, pN: 0 };
+      fc.pSum += r; fc.pN += 1; byFy.set(fy, fc);
+    };
+
+    (data.allEnrichedSales || []).forEach(addSale);
+    (data.allEnrichedPurchases || []).forEach(addPur);
+
+    const points = [...byDate.values()]
+      .sort((a, b) => (a.date < b.date ? -1 : 1))
+      .map(x => ({
+        date: x.date,
+        sale: x.sN > 0 ? r2(x.sSum / x.sN) : null,
+        pur: x.pN > 0 ? r2(x.pSum / x.pN) : null
+      }));
+
+    const vals = [];
+    points.forEach(pt => {
+      if (seriesView !== 'PUR' && pt.sale !== null) vals.push(pt.sale);
+      if (seriesView !== 'SALE' && pt.pur !== null) vals.push(pt.pur);
+    });
+    const minRaw = vals.length ? Math.min(...vals) : 0;
+    const maxRaw = vals.length ? Math.max(...vals) : 100;
+    const pad = Math.max(2, (maxRaw - minRaw) * 0.12);
+    const minP = Math.max(0, minRaw - pad);
+    const maxP = maxRaw + pad;
+
+    const maPoints = points.map((pt, i) => {
+      const win = points.slice(Math.max(0, i - 2), i + 1);
+      const sVals = win.map(w => w.sale).filter(v => v !== null);
+      const pVals = win.map(w => w.pur).filter(v => v !== null);
+      return {
+        date: pt.date,
+        maSale: sVals.length ? r2(sVals.reduce((a, b) => a + b, 0) / sVals.length) : null,
+        maPur: pVals.length ? r2(pVals.reduce((a, b) => a + b, 0) / pVals.length) : null
+      };
+    });
+
+    const seasonal = byMonth.map(m => ({
+      m: m.m,
+      name: m.name,
+      avgSale: m.sN > 0 ? r2(m.sSum / m.sN) : null,
+      avgPur: m.pN > 0 ? r2(m.pSum / m.pN) : null
+    }));
+    const validBuy = seasonal.filter(x => x.avgPur !== null);
+    const validSell = seasonal.filter(x => x.avgSale !== null);
+    const bestBuy = validBuy.length ? [...validBuy].sort((a, b) => a.avgPur - b.avgPur)[0] : null;
+    const bestSell = validSell.length ? [...validSell].sort((a, b) => b.avgSale - a.avgSale)[0] : null;
+
+    const yoy = [...byFy.values()]
+      .sort((a, b) => (a.fy < b.fy ? -1 : 1))
+      .map(f => ({
+        fy: f.fy,
+        avgSale: f.sN > 0 ? r2(f.sSum / f.sN) : null,
+        avgPur: f.pN > 0 ? r2(f.pSum / f.pN) : null,
+        deals: f.sN + f.pN
+      }));
+
+    return { points, maPoints, seasonal, yoy, bestBuy, bestSell, minP, maxP };
+  }, [activeItem, data.allEnrichedSales, data.allEnrichedPurchases, seriesView]);
+
+  const W = 720, H = 190, PX = 42, PY = 18;
+  const xAt = i => (analysis.points.length <= 1 ? W / 2 : PX + (i / (analysis.points.length - 1)) * (W - PX * 2));
+  const yAt = v => PY + (1 - (v - analysis.minP) / Math.max(1, analysis.maxP - analysis.minP)) * (H - PY * 2);
+  const buildPath = (arr, key) => {
+    let d = '';
+    arr.forEach((pt, i) => {
+      const v = pt[key];
+      if (v === null || v === undefined) return;
+      d += `${d ? ' L' : 'M'}${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`;
+    });
+    return d;
+  };
+
+  const salePath = seriesView !== 'PUR' ? buildPath(analysis.points, 'sale') : '';
+  const purPath = seriesView !== 'SALE' ? buildPath(analysis.points, 'pur') : '';
+  const maSalePath = showMA && seriesView !== 'PUR' ? buildPath(analysis.maPoints, 'maSale') : '';
+  const maPurPath = showMA && seriesView !== 'SALE' ? buildPath(analysis.maPoints, 'maPur') : '';
+
+  return h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 sm:p-6 space-y-4' },
+    renderWidgetHeader('Price Trend Charts', 'Historical ₹/kg over time, moving averages, seasonal buy/sell months & YoY comparison', idx,
+      allCommodities.length > 0 && h('div', { className: 'flex flex-wrap items-center gap-2' },
+        h('select', {
+          'aria-label': 'Select commodity',
+          value: activeItem,
+          onChange: e => setSelectedItem(e.target.value),
+          className: 'bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-1 text-xs font-bold text-[#141514] outline-none max-w-[180px]'
+        }, allCommodities.map(c => h('option', { key: c, value: c }, c))),
+        h(JellySegmentedBar, {
+          items: [{ id: 'BOTH', label: 'Both' }, { id: 'SALE', label: 'Sale' }, { id: 'PUR', label: 'Cost' }],
+          value: seriesView, onChange: setSeriesView, btnClass: 'px-2 py-1 rounded-lg text-[11px] font-semibold'
+        }),
+        h('button', {
+          type: 'button',
+          onClick: () => setShowMA(m => !m),
+          className: `px-2.5 py-1 rounded-xl text-[11px] font-bold border ${showMA ? 'bg-[#102620] text-white border-[#102620]' : 'bg-white text-[#57554E] border-[#DFDCD3]'}`
+        }, '3-Pt MA')
+      ),
+      'PRICE_TRENDS'
+    ),
+    h(Fold, { open: !closed },
+      !activeItem || analysis.points.length === 0
+        ? h('div', { className: 'text-xs text-[#6E6D68] py-8 text-center' }, 'Add sales or purchases to unlock commodity price/kg trend charts.')
+        : h('div', { className: 'space-y-4 tabular-nums' },
+            h('div', { className: 'p-3.5 rounded-2xl bg-[#FAF9F6] border border-[#E4E1D8]' },
+              h('div', { className: 'flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold mb-2' },
+                h('div', { className: 'flex flex-wrap items-center gap-3' },
+                  seriesView !== 'PUR' && h('span', { className: 'inline-flex items-center gap-1.5 text-[#116D51]' }, h('span', { className: 'w-2.5 h-2.5 rounded-full bg-[#116D51]' }), 'Sale ₹/kg'),
+                  seriesView !== 'SALE' && h('span', { className: 'inline-flex items-center gap-1.5 text-[#92400E]' }, h('span', { className: 'w-2.5 h-2.5 rounded-full bg-[#D97706]' }), 'Cost ₹/kg'),
+                  showMA && h('span', { className: 'inline-flex items-center gap-1.5 text-[#6E6D68]' }, h('span', { className: 'w-4 border-t-2 border-dashed border-[#6E6D68]' }), '3-Pt Moving Avg')
+                ),
+                h('span', { className: 'text-[#6E6D68]' }, `${analysis.points.length} trading day(s)`)
+              ),
+              h('svg', { viewBox: `0 0 ${W} ${H}`, className: 'w-full h-44 overflow-visible' },
+                [0, 0.5, 1].map(f => {
+                  const y = PY + f * (H - PY * 2);
+                  const val = Math.round(analysis.maxP - f * (analysis.maxP - analysis.minP));
+                  return h(React.Fragment, { key: f },
+                    h('line', { x1: PX, y1: y, x2: W - PX, y2: y, stroke: '#E4E1D8', strokeWidth: 1, strokeDasharray: f === 0.5 ? '3 3' : undefined }),
+                    h('text', { x: PX - 6, y: y + 3, textAnchor: 'end', fontSize: 10, fill: '#6E6D68' }, `₹${val}`)
+                  );
+                }),
+                salePath && h('path', { d: salePath, fill: 'none', stroke: '#116D51', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round' }),
+                purPath && h('path', { d: purPath, fill: 'none', stroke: '#D97706', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }),
+                maSalePath && h('path', { d: maSalePath, fill: 'none', stroke: '#10D98E', strokeWidth: 1.6, strokeDasharray: '5 4' }),
+                maPurPath && h('path', { d: maPurPath, fill: 'none', stroke: '#F59E0B', strokeWidth: 1.6, strokeDasharray: '5 4' }),
+                analysis.points.slice(-18).map((pt, idx2) => {
+                  const origIdx = Math.max(0, analysis.points.length - 18) + idx2;
+                  return h(React.Fragment, { key: pt.date },
+                    seriesView !== 'PUR' && pt.sale !== null && h('circle', { cx: xAt(origIdx), cy: yAt(pt.sale), r: 3, fill: '#116D51' }, h('title', null, `${fmtDate(pt.date)} • Sale ₹${pt.sale}/kg`)),
+                    seriesView !== 'SALE' && pt.pur !== null && h('circle', { cx: xAt(origIdx), cy: yAt(pt.pur), r: 2.8, fill: '#D97706' }, h('title', null, `${fmtDate(pt.date)} • Cost ₹${pt.pur}/kg`))
+                  );
+                })
+              ),
+              h('div', { className: 'flex justify-between text-[10px] text-[#6E6D68] mt-1 px-1' },
+                h('span', null, fmtDate(analysis.points[0].date)),
+                analysis.points.length > 2 && h('span', null, fmtDate(analysis.points[Math.floor(analysis.points.length / 2)].date)),
+                h('span', null, fmtDate(analysis.points[analysis.points.length - 1].date))
               )
             ),
-            h('div', { className: 'text-right tabular-nums shrink-0' },
-              h('div', { className: 'font-extrabold text-xs text-[#141514]' }, fmtINR(r.volume)),
-              h('div', { className: `text-[11px] font-semibold ${side === 'CUSTOMER' ? (r.profit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]') : 'text-[#6E6D68]'}` },
-                side === 'CUSTOMER' ? `Net Profit ${fmtINR(r.profit)}` : `${fmtKG(r.soldQty)} / ${fmtKG(r.totalQty)}`
+            h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-3 text-xs' },
+              h('div', { className: 'p-3.5 rounded-2xl bg-[#EBF5F1] border border-[#CBE5DB] space-y-1.5' },
+                h('div', { className: 'text-[10px] font-extrabold uppercase tracking-wider text-[#116D51]' }, 'Seasonal Buy / Sell Pattern'),
+                h('div', { className: 'flex items-center justify-between' },
+                  h('span', { className: 'text-[#4A4945]' }, 'Best month to BUY (lowest cost):'),
+                  h('span', { className: 'font-extrabold text-[#102620]' }, analysis.bestBuy ? `${analysis.bestBuy.name} · ₹${analysis.bestBuy.avgPur}/kg` : '—')
+                ),
+                h('div', { className: 'flex items-center justify-between' },
+                  h('span', { className: 'text-[#4A4945]' }, 'Best month to SELL (highest rate):'),
+                  h('span', { className: 'font-extrabold text-[#116D51]' }, analysis.bestSell ? `${analysis.bestSell.name} · ₹${analysis.bestSell.avgSale}/kg` : '—')
+                )
+              ),
+              h('div', { className: 'p-3.5 rounded-2xl bg-[#FAF9F6] border border-[#E4E1D8] space-y-1.5' },
+                h('div', { className: 'text-[10px] font-extrabold uppercase tracking-wider text-[#6E6D68]' }, 'Year-over-Year (FY) Avg ₹/kg'),
+                analysis.yoy.length === 0
+                  ? h('div', { className: 'text-[#8A8880]' }, 'No FY comparison data yet.')
+                  : h('div', { className: 'space-y-1' },
+                      analysis.yoy.map((f, fi) => {
+                        const prev = fi > 0 ? analysis.yoy[fi - 1] : null;
+                        const deltaPct = prev && prev.avgSale && f.avgSale ? r2((f.avgSale - prev.avgSale) / prev.avgSale * 100) : null;
+                        return h('div', { key: f.fy, className: 'flex items-center justify-between gap-2' },
+                          h('span', { className: 'font-bold text-[#141514]' }, `FY ${f.fy}`),
+                          h('span', { className: 'text-[#57554E]' }, `Cost ${f.avgPur !== null ? `₹${f.avgPur}` : '—'} • Sale ${f.avgSale !== null ? `₹${f.avgSale}` : '—'}`),
+                          deltaPct !== null && h('span', { className: `font-extrabold text-[10px] ${deltaPct >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, `${deltaPct >= 0 ? '+' : ''}${deltaPct}%`)
+                        );
+                      })
+                    )
               )
             )
-          ))
-        )
+          )
+    )
   );
 }
 
@@ -3062,9 +3255,13 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
   const [widgetOrder, setWidgetOrder] = useState(() => {
     try {
       const saved = safeJsonParse(localStorage.getItem(TP_CONFIG.DASH_ORDER_KEY) || 'null', null);
-      if (Array.isArray(saved) && saved.length > 0) return saved.includes('COACH') ? saved : ['COACH', ...saved];
+      if (Array.isArray(saved) && saved.length > 0) {
+        let next = saved.includes('COACH') ? saved : ['COACH', ...saved];
+        if (!next.includes('PRICE_TRENDS')) next = [...next, 'PRICE_TRENDS'];
+        return next;
+      }
     } catch (_) {}
-    return ['COACH', 'KPIS', 'SKU_CHART', 'CUSTOMERS', 'INTEGRITY'];
+    return ['COACH', 'KPIS', 'SKU_CHART', 'PRICE_TRENDS', 'CUSTOMERS', 'INTEGRITY'];
   });
   useEffect(() => { try { localStorage.setItem(TP_CONFIG.DASH_ORDER_KEY, JSON.stringify(widgetOrder)); } catch (_) {} }, [widgetOrder]);
 
@@ -3328,8 +3525,11 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
       if (wId === 'INTEGRITY') {
         return h(ProfitIntegrityWidget, { key: wId, integrity: data.profitIntegrity, idx, closed: Boolean(collapsed.INTEGRITY), renderWidgetHeader, onAutoMatch: autoMatchDeals, onFixZeroBrok: fixZeroBrok, openKhata });
       }
+      if (wId === 'PRICE_TRENDS') {
+        return h(PriceTrendChartsWidget, { key: wId, data, idx, closed: Boolean(collapsed.PRICE_TRENDS), renderWidgetHeader });
+      }
       if (wId === 'COACH') {
-        return h(BusinessCoachWidget, { key: wId, data, idx, closed: Boolean(collapsed.COACH), renderWidgetHeader, onAutoMatch: autoMatchDeals, onFixZeroBrok: fixZeroBrok, openKhata, setTab, setDealsTab });
+        return h(BusinessCoachWidget, { key: wId, data, idx, closed: Boolean(collapsed.COACH), renderWidgetHeader, onAutoMatch: autoMatchDeals, onFixZeroBrok: fixZeroBrok, openKhata, setTab, setDealsTab, targets });
       }
       return null;
     })
@@ -4546,7 +4746,7 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
       h('div', { className: 'flex flex-wrap items-center justify-between gap-2 pt-1' },
         h('label', { className: 'flex items-center gap-2 cursor-pointer font-semibold text-[#4A4945]' }, h('input', { type: 'checkbox', checked: cloudDraft.autoSync, onChange: e => setCloudDraft(p => ({ ...p, autoSync: e.target.checked })), className: 'tp-chk' }), 'Auto-pull on unlock & auto-push on save'),
         h('div', { className: 'flex items-center gap-2' },
-          onDeleteCloud && cloudDraft.url && cloudDraft.vaultId && h('button', { type: 'button', disabled: checking, onClick: () => onDeleteCloud(cloudDraft), className: 'px-3 py-2 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B42318] font-bold transition-colors' }, checking ? 'Deleting…' : 'Delete Cloud Vault'),
+          onDeleteCloud && cloudRevealed && cloudDraft.url && cloudDraft.vaultId && h('button', { type: 'button', disabled: checking, onClick: () => onDeleteCloud(cloudDraft), className: 'px-3 py-2 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B42318] font-bold transition-colors' }, checking ? 'Deleting…' : 'Delete Cloud Vault'),
           h('button', { type: 'submit', disabled: checking, className: `px-4 py-2 rounded-xl ${BTN.primary}` }, checking ? 'Connecting…' : 'Save & Verify Cloud')
         )
       ),
@@ -4956,6 +5156,32 @@ function useIsDesktop() {
     return () => m.removeEventListener('change', fn);
   }, []);
   return v;
+}
+
+// ==== PREMIUM LIQUID-GLASS WRAPPER COMPONENTS ====
+function SpotlightCard({ children, className = '', ...props }) {
+  const ref = useRef(null);
+  const handleMove = e => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    ref.current.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+    ref.current.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+  };
+  return h('div', { ref, onMouseMove: handleMove, className: `tp-glass-card ${className}`, ...props }, children);
+}
+
+function PageMorph({ children, tab }) {
+  return h('div', { key: tab, className: 'tp-page-morph' }, children);
+}
+
+function StaggerList({ children }) {
+  return React.Children.map(children, (child, i) =>
+    child ? h('div', { style: { '--i': i, '--stagger-i': i }, className: 'tp-stagger-item' }, child) : child
+  );
+}
+
+function LiquidButton({ children, className = '', ...props }) {
+  return h('button', { className: `tp-liquid-btn ${className}`, ...props }, children);
 }
 
 function App() {
@@ -6166,6 +6392,12 @@ function App() {
     tab === 'MASTERS' && h(MastersBackupView, { targets, setTargets, selectedFY, masters: data.masters, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), onDeleteParty: (r, name) => delGate(`${r}:${name}`, `party ${name}`, () => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; return { ...pr, masters: { ...(pr.masters || {}), [k]: (pr.masters?.[k] || []).filter(x => normKey(x.name) !== normKey(name)) } }; })), onExportJson: () => triggerSafeDownload(new Blob([JSON.stringify(ledgerRef.current, null, 2)], { type: 'application/json' }), `TradePulse_Backup_${todayISO()}.json`), onExportEncryptedVault: async () => { const raw = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; if (!raw) { showToast('Nothing saved yet.', 'error'); return; } triggerSafeDownload(new Blob([raw], { type: 'application/json' }), `TradePulse_Vault_${todayISO()}.tpvault`); showToast('Encrypted .tpvault downloaded!'); }, onExportCsv: () => downloadCsv(`TradePulse_Sales_${selectedFY}.csv`, ['Date', 'Bill No', 'Mode', 'Customer', 'Item', 'Qty (KG)', 'Rate', 'Value', 'Dalali %', 'Profit'], data.enrichedSales.map(s => [fmtDate(s.date), s.voucherNo || '', s.effType, s.customer, formatItemWithLot(s.item, s.lotName), s.qty, s.sRate, s.saleValue, s.brokPct, s.needsLotMap ? '' : s.totalProfit])), onChangePassword: handleChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud: verifyCloudConnection, onPullNow: async () => { if (!vaultPassRef.current) return; const pulled = await pullEncryptedCloud(vaultPassRef.current, null, true); if (pulled) { const merged = mergeLedgersByRecord(ledgerRef.current, pulled); setLedger(merged); ledgerRef.current = merged; showToast('Pulled & merged cloud vault!'); } else showToast('Cloud vault is already up to date.'); }, onPushNow: async () => { await flushLocalSnapshot(true); showToast('Encrypted vault pushed to cloud!'); }, onDeleteCloud: deleteCloudVault, onVerifyPassphrase: p => Boolean(vaultPassRef.current && TP_Crypto.safeEqual(String(p || '').trim(), vaultPassRef.current)), showToast })
   ];
   return h(React.Fragment, null,
+    h('div', { className: 'tp-mesh-bg', 'aria-hidden': 'true' },
+      h('div', { className: 'tp-mesh-blob tp-blob-1' }),
+      h('div', { className: 'tp-mesh-blob tp-blob-2' }),
+      h('div', { className: 'tp-mesh-blob tp-blob-3' })
+    ),
+    h('div', { className: 'tp-noise', 'aria-hidden': 'true' }),
     !isDesktop && h(MobileEmeraldShell, { tab, setTab, selectedFY, setSelectedFY: pickFY, availableFYs, targets, data, openQuick, openReceipt: setReceiptSaleId, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow: lockVaultNow, onPanicWipe: guardedWipe, undoRedo: undoRedoBtns, theme, onToggleTheme: toggleTheme }, ...tabViews),
     isDesktop && h('div', { className: 'w-full max-w-none px-3 sm:px-5 lg:px-6 py-5 space-y-5' },
       h('header', { className: 'tp-card border border-[#E4E1D8] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3' },
@@ -6211,11 +6443,13 @@ function App() {
           ),
           h('button', { type: 'button', onClick: lockVaultNow, className: `px-3 py-1.5 rounded-xl text-xs ${BTN.ghost}` }, 'Lock'),
           h('button', { type: 'button', onClick: guardedWipe, 'aria-label': 'Status', className: 'w-6 h-6 rounded-full bg-[#F4F2EC] hover:bg-[#E4E1D8] text-[#6E6D68] text-xs flex items-center justify-center' }, '•'),
-          h('button', { type: 'button', onClick: () => openQuick('SELL'), className: `px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 ${BTN.primary}` }, h(Plus, { className: 'w-3.5 h-3.5' }), 'New Entry')
+          h(LiquidButton, { type: 'button', onClick: () => openQuick('SELL'), className: `px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 ${BTN.primary}` }, h(Plus, { className: 'w-3.5 h-3.5' }), 'New Entry')
         )
       ),
-      tab === 'DASHBOARD' && h(DashboardView, { data, selectedFY, targets, setTab, setDealsTab, openKhata, autoMatchDeals, fixZeroBrok, onQuick: openQuick }),
-      ...tabViews
+      h(PageMorph, { tab },
+        tab === 'DASHBOARD' && h(DashboardView, { data, selectedFY, targets, setTab, setDealsTab, openKhata, autoMatchDeals, fixZeroBrok, onQuick: openQuick }),
+        ...tabViews
+      )
     ),
     quickOpen && h(QuickEntryModal, { itemOptions, mode: quickMode, editSale, editPurchase, masters: data.masters, enrichedPurchases: data.allEnrichedPurchases, onClose: () => { setQuickOpen(false); setEditSale(null); setEditPurchase(null); }, onSaveSale: saveSale, onSavePurchase: savePurchase, onSaveBank: saveBank, onSaveExpense: saveExpense, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), showToast }),
     receiptSaleId && h(ShreeReceiptModal, {
