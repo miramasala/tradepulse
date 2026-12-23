@@ -191,7 +191,7 @@ const TP_CONFIG = Object.freeze({
   MAX_IMPORT_BYTES: 50 * 1024 * 1024,
   MAX_LINE_LEN: 10000,
   MAX_ROWS: 250000,
-  IDLE_LOCK_MS: 150000,
+  IDLE_LOCK_MS: 180000,
   BROK_OPTS: [0, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3]
 });
 
@@ -2619,7 +2619,7 @@ function Fold({ open, children }) {
   return h('div', { style: { display: 'grid', gridTemplateRows: open ? '1fr' : '0fr', transition: 'grid-template-rows 300ms cubic-bezier(.22,1,.36,1)' } },
     h('div', { style: { minHeight: 0, overflow: vis ? 'visible' : 'hidden', visibility: open ? 'visible' : 'hidden', transition: `visibility 0s linear ${open ? '0s' : '300ms'}` } }, children));
 }
-function Collapsible({ id, title, sub, right, className = '', flush = false, children }) {
+function Collapsible({ id, title, sub, right, className = '', flush = false, collapsedContent = null, children }) {
   const [c, tog] = useCollapsed(id);
   return h('div', { className: `bg-white rounded-2xl border border-[#E4E1D8] min-w-0 ${className}` },
     h('div', { className: 'flex items-center justify-between gap-2 px-3.5 py-3 min-w-0' },
@@ -2627,35 +2627,94 @@ function Collapsible({ id, title, sub, right, className = '', flush = false, chi
         h('span', { className: 'shrink-0 text-[#116D51] inline-block', style: { transform: c ? 'rotate(-90deg)' : 'none', transition: 'transform 250ms cubic-bezier(.22,1,.36,1)' } }, '▾'),
         h('span', { className: 'min-w-0' }, h('span', { className: 'block text-[11px] font-extrabold uppercase tracking-wider text-[#57554E] truncate' }, title), sub && h('span', { className: 'block text-[10px] text-[#8A8880] truncate' }, sub))),
       right),
+    c && collapsedContent,
     h(Fold, { open: !c }, flush ? children : h('div', { className: 'px-3.5 pb-3.5' }, children)));
 }
 
-// ==== MODULE: MONTHLY EARNINGS, TARGETS & FY HELPERS ====
 const TP_TARGET_KEY = 'tp_month_targets_v1', TP_FY_KEY = 'tp_extra_fys_v1';
-const monthKeys = fy => { const y = parseInt(String(fy).slice(0, 4), 10) || new Date().getFullYear(); return Array.from({ length: 12 }, (_, i) => `${y + Math.floor((3 + i) / 12)}-${String((3 + i) % 12 + 1).padStart(2, '0')}`); };
-const monthName = (k, long) => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleString('en-IN', long ? { month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit' });
-const useMounted = () => { const [o, setO] = useState(false); useEffect(() => { const f = requestAnimationFrame(() => setO(true)); return () => cancelAnimationFrame(f); }, []); return o; };
+const monthKeys = fy => {
+  const y = parseInt(String(fy || getIndianFY(todayISO())).slice(0, 4), 10) || 2026;
+  const out = [];
+  for (let i = 0; i < 12; i++) {
+    const m = (3 + i) % 12 + 1;
+    const yr = m >= 4 ? y : y + 1;
+    out.push(`${yr}-${String(m).padStart(2, '0')}`);
+  }
+  return out;
+};
+const monthName = (k, full = false) => {
+  const [y, m] = String(k || '').split('-');
+  const idx = Math.max(0, (parseInt(m, 10) || 1) - 1);
+  return full ? `${_MONTHS_SHORT[idx]} ${y}` : _MONTHS_SHORT[idx];
+};
 
-function MonthEarnings({ sales, fy, targets, onSettings }) {
-  const on = useMounted(), todayKey = todayISO().slice(0, 7), fs = { fontSize: 'clamp(11px,3.2vw,13px)' };
-  const months = useMemo(() => {
-    const agg = new Map();
-    (sales || []).forEach(x => {
-      if (!x.date) return;
-      const k = x.date.slice(0, 7), c = agg.get(k) || { profit: 0, rev: 0, n: 0, unm: 0 };
-      c.rev += num(x.baseSaleValue); c.n += 1;
-      if (x.needsLotMap) c.unm += 1; else c.profit += num(x.totalProfit);
-      agg.set(k, c);
-    });
-    const keys = fy && fy !== 'ALL' ? monthKeys(fy) : [...new Set([...agg.keys(), todayKey])].sort();
-    return keys.map(k => { const c = agg.get(k) || { profit: 0, rev: 0, n: 0, unm: 0 }, t = num(targets?.[k] ?? targets?.default); return { k, profit: r2(c.profit), rev: r2(c.rev), n: c.n, unm: c.unm, target: t > 0 ? t : 0 }; });
-  }, [sales, fy, targets, todayKey]);
+function MonthEarnings({ sales, fy, targets = {}, onSettings }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => { const f = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(f); }, []);
+  const baseFY = fy && fy !== 'ALL' ? fy : getIndianFY(todayISO());
+  const keys = monthKeys(baseFY);
+  const byM = new Map();
+  (sales || []).forEach(s => {
+    if (!s.date) return;
+    const k = s.date.slice(0, 7);
+    const c = byM.get(k) || { profit: 0, rev: 0, n: 0, unm: 0 };
+    c.rev = r2(c.rev + (s.baseSaleValue || 0));
+    c.n += 1;
+    if (s.needsLotMap) c.unm += 1;
+    else c.profit = r2(c.profit + (s.totalProfit || 0));
+    byM.set(k, c);
+  });
+  const months = keys.map(k => {
+    const d = byM.get(k) || { profit: 0, rev: 0, n: 0, unm: 0 };
+    const target = num(targets?.[k] ?? targets?.default);
+    return { k, ...d, target };
+  });
+  const todayKey = todayISO().slice(0, 7);
   const cur = months.find(x => x.k === todayKey) || [...months].reverse().find(x => x.n > 0) || months[0];
-  const pct = x => (x.target > 0 ? Math.round(x.profit / x.target * 100) : null);
-  const col = p => (p === null ? '#116D51' : p >= 100 ? '#116D51' : p >= 50 ? '#B45309' : '#B42318');
-  const tot = months.reduce((a, x) => ({ profit: a.profit + x.profit, target: a.target + x.target }), { profit: 0, target: 0 });
+  const pct = x => (x && x.target > 0 ? Math.round(x.profit / x.target * 100) : null);
+  const col = p => (p === null ? '#6E6D68' : p >= 100 ? '#116D51' : p >= 60 ? '#92400E' : '#B42318');
+  const fs = { fontSize: 'clamp(11px,3.1vw,12px)' };
+  const tot = months.reduce((a, x) => ({ profit: a.profit + x.profit, target: a.target + x.target, rev: a.rev + x.rev, n: a.n + x.n }), { profit: 0, target: 0, rev: 0, n: 0 });
   const cp = pct(cur), tp = tot.target > 0 ? Math.round(tot.profit / tot.target * 100) : null;
   const maxAbs = Math.max(1, ...months.map(x => Math.abs(x.profit)));
+  const activeMonths = months.filter(x => x.n > 0);
+  const bestMonth = activeMonths.length ? [...activeMonths].sort((a, b) => b.profit - a.profit)[0] : null;
+  const avgProfit = activeMonths.length ? r2(tot.profit / activeMonths.length) : 0;
+  const monthSummary = h('div', { className: 'px-3.5 pb-3.5 pt-2 border-t border-[#F2EFE9] space-y-3' },
+    h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums' },
+      h('div', { className: 'p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EFECE6]' },
+        h('div', { className: 'text-[9px] font-bold uppercase tracking-wider text-[#6E6D68]' }, 'FY Turnover'),
+        h('div', { className: 'font-extrabold text-[#141514] mt-0.5' }, fmtCompact(tot.rev)),
+        h('div', { className: 'text-[10px] text-[#8A8880]' }, `${tot.n} deal${tot.n === 1 ? '' : 's'}`)
+      ),
+      h('div', { className: 'p-2.5 rounded-xl bg-[#EBF5F1] border border-[#CBE5DB]' },
+        h('div', { className: 'text-[9px] font-bold uppercase tracking-wider text-[#116D51]' }, 'Best Month'),
+        h('div', { className: 'font-extrabold text-[#102620] mt-0.5' }, bestMonth ? monthName(bestMonth.k) : '—'),
+        h('div', { className: 'text-[10px] text-[#116D51]' }, bestMonth ? fmtCompact(bestMonth.profit) : 'No sales yet')
+      ),
+      h('div', { className: 'p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EFECE6]' },
+        h('div', { className: 'text-[9px] font-bold uppercase tracking-wider text-[#6E6D68]' }, 'Monthly Avg'),
+        h('div', { className: `font-extrabold mt-0.5 ${avgProfit < 0 ? 'text-[#B42318]' : 'text-[#141514]'}` }, fmtCompact(avgProfit)),
+        h('div', { className: 'text-[10px] text-[#8A8880]' }, `${activeMonths.length} active mo.`)
+      ),
+      h('div', { className: 'p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EFECE6]' },
+        h('div', { className: 'text-[9px] font-bold uppercase tracking-wider text-[#6E6D68]' }, 'FY Target'),
+        h('div', { className: 'font-extrabold mt-0.5', style: { color: col(tp) } }, tp !== null ? `${tp}% hit` : 'Not set'),
+        h('div', { className: 'text-[10px] text-[#8A8880]' }, tot.target > 0 ? fmtCompact(tot.target) : 'Set in Settings')
+      )
+    ),
+    h('div', { className: 'flex items-end gap-1.5 h-10 pt-1 px-0.5', 'aria-label': 'Monthly profit sparkline' },
+      months.map(x => {
+        const pctH = x.profit === 0 ? 10 : Math.max(18, Math.round(Math.abs(x.profit) / maxAbs * 100));
+        const isNeg = x.profit < 0;
+        const isEmpty = x.n === 0;
+        return h('div', { key: x.k, title: `${monthName(x.k, true)}: ${fmtINR(x.profit)}`, className: 'flex-1 flex flex-col items-center justify-end h-full gap-1' },
+          h('div', { className: `w-full rounded-t-md transition-all ${isEmpty ? 'bg-[#ECE9E0]' : isNeg ? 'bg-[#B42318]' : x.k === cur.k ? 'bg-[#10D98E]' : 'bg-[#116D51]'}`, style: { height: `${pctH}%` } }),
+          h('span', { className: 'text-[8px] font-semibold text-[#8A8880] leading-none' }, monthName(x.k).slice(0, 1))
+        );
+      })
+    )
+  );
   const bar = (p, w, c) => h('div', { className: 'h-2 rounded-full bg-[#ECE9E0] overflow-hidden' }, h('div', { className: `tp-bar-live ${c === '#B42318' ? 'tp-bar-neg' : 'tp-bar-pos'} h-full rounded-full`, style: { width: on ? `${Math.max(0, Math.min(100, w))}%` : '0%', transition: 'width 700ms cubic-bezier(.22,1,.36,1)' } }));
   return h('div', { className: 'grid grid-cols-1 lg:grid-cols-5 gap-4 min-w-0' },
     h('div', { className: 'lg:col-span-2 bg-white rounded-2xl border border-[#E4E1D8] p-4 space-y-3 min-w-0 self-start' },
@@ -2668,7 +2727,7 @@ function MonthEarnings({ sales, fy, targets, onSettings }) {
       cur.target > 0 ? bar(cp, cp, col(cp)) : null,
       h('div', { className: 'text-[11px] text-[#6E6D68] tabular-nums' }, cur.target > 0 ? `Target ${fmtCompact(cur.target)} · ${cur.profit >= cur.target ? `${fmtCompact(cur.profit - cur.target)} above target` : `${fmtCompact(cur.target - cur.profit)} to go`}` : 'No target yet. Set one in Settings → Monthly Earning Targets.'),
       h('div', { className: 'text-[10px] text-[#8A8880] tabular-nums' }, `${cur.n} sale${cur.n === 1 ? '' : 's'} · ${fmtCompact(cur.rev)} turnover${cur.unm ? ` · ${cur.unm} unlinked (not counted)` : ''}`)),
-    h(Collapsible, { id: 'month_list', flush: true, className: 'lg:col-span-3', title: `Month by Month · ${fy === 'ALL' ? 'All FY' : `FY ${fy}`}`, right: h('span', { className: 'text-[11px] font-bold tabular-nums shrink-0', style: { color: col(tp) } }, `${fmtCompact(tot.profit)}${tp !== null ? ` · ${tp}%` : ''}`) },
+    h(Collapsible, { id: 'month_list', flush: true, className: 'lg:col-span-3', title: `Month by Month · ${fy === 'ALL' ? 'All FY' : `FY ${fy}`}`, collapsedContent: monthSummary, right: h('span', { className: 'text-[11px] font-bold tabular-nums shrink-0', style: { color: col(tp) } }, `${fmtCompact(tot.profit)}${tp !== null ? ` · ${tp}%` : ''}`) },
       h('div', { className: 'divide-y divide-[#F2EFE9] border-t border-[#F2EFE9]' },
         months.map(x => {
           const p = pct(x), c = x.profit < 0 ? '#B42318' : col(p);
@@ -5881,7 +5940,7 @@ function App() {
         h('div', { className: 'flex items-center justify-between' },
           h('div', { className: 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] text-white/75' },
             h('span', { className: 'w-2 h-2 rounded-full bg-[#00F5A0] animate-pulse' }),
-            h('span', null, 'AES-256-GCM • 150s Auto-Lock'),
+            h('span', null, 'AES-256-GCM'),
             h('button', { type: 'button', onClick: guardedWipe, 'aria-label': 'Status', className: 'ml-0.5 text-white/40 hover:text-white/80 leading-none' }, '•')
           ),
           h('button', { type: 'button', onClick: handleSecretPillTap, className: 'px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-white/80 select-none' }, 'IN • ₹ INR')
