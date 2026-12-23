@@ -107,6 +107,8 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 @keyframes tpMoneyWaveB{0%{transform:translate3d(10%,-4%,0) rotate(360deg) scale(1.05)}50%{transform:translate3d(-12%,5%,0) rotate(180deg) scale(.96)}100%{transform:translate3d(10%,-4%,0) rotate(0deg) scale(1.05)}}
 @keyframes tpMoneyFlowSheen{0%{transform:translate3d(-40%,0,0) skewX(-18deg);opacity:.12}50%{transform:translate3d(40%,0,0) skewX(-18deg);opacity:.26}100%{transform:translate3d(-40%,0,0) skewX(-18deg);opacity:.12}}
 @keyframes tpBarShimmer{0%{transform:translateX(-120%)}100%{transform:translateX(220%)}}
+@keyframes tpAccordionMorph{0%{opacity:0;transform:translateY(-10px) scaleY(.92);filter:blur(2px)}100%{opacity:1;transform:translateY(0) scaleY(1);filter:blur(0)}}
+.tp-accordion-morph{transform-origin:top center;will-change:transform,opacity;animation:tpAccordionMorph 280ms var(--tp-spring) both}
 .tp-table-scroll thead tr{background:linear-gradient(90deg,#F1EFE7 0%,#EBF5F1 50%,#FAF6EA 100%);background-size:200% 100%;animation:tpGradientFlow 12s ease infinite}
 .tp-table-scroll tbody tr{position:relative;transition:transform 260ms var(--tp-spring),background 220ms ease,box-shadow 220ms ease}
 .tp-table-scroll tbody tr:hover{background:linear-gradient(90deg,rgba(235,245,241,.92) 0%,rgba(255,255,255,.98) 50%,rgba(254,243,199,.65) 100%)!important;box-shadow:inset 3px 0 0 #116D51,0 6px 18px -10px rgba(17,109,81,.24)}
@@ -301,51 +303,8 @@ const UpperInput = ({ value, onChange, className = '', style = {}, ...rest }) =>
   });
 
 // ==== MODULE: WEB CRYPTO VAULT & 2-OF-3 PHONE RECOVERY ====
-const TP_IDB = {
-  dbName: 'tradepulse_vault_db',
-  storeName: 'vaults',
-  async open() {
-    return new Promise((resolve, reject) => {
-      if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB unavailable'));
-      const req = indexedDB.open(this.dbName, 1);
-      req.onupgradeneeded = () => {
-        if (!req.result.objectStoreNames.contains(this.storeName)) {
-          req.result.createObjectStore(this.storeName);
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  },
-  async get(key) {
-    try {
-      const db = await this.open();
-      return await new Promise((resolve, reject) => {
-        const tx = db.transaction(this.storeName, 'readonly');
-        const r = tx.objectStore(this.storeName).get(key);
-        r.onsuccess = () => resolve(r.result ?? null);
-        r.onerror = () => reject(r.error);
-      });
-    } catch (_) { return null; }
-  },
-  async set(key, val) {
-    try {
-      const db = await this.open();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(this.storeName, 'readwrite');
-        const r = tx.objectStore(this.storeName).put(val, key);
-        r.onsuccess = () => resolve();
-        r.onerror = () => reject(r.error);
-      });
-      return true;
-    } catch (_) { return false; }
-  }
-};
-
 const TP_Crypto = {
   ITERATIONS: 1000000,
-  _keyCache: null,
-  clearKeyCache() { TP_Crypto._keyCache = null; },
   safeEqual(a, b) {
     const x = String(a ?? ''), y = String(b ?? '');
     const len = Math.max(x.length, y.length);
@@ -1784,7 +1743,7 @@ const DataTable = React.memo(function ({ columns, rows, emptyText = 'No records 
               body.map(c => h('div', { key: c.key, className: `min-w-0 [overflow-wrap:anywhere] ${c.align === 'right' ? 'text-right' : ''}` },
                 typeof c.header === 'string' && c.header && h('div', { className: 'text-[9px] uppercase tracking-wider text-[#8A8880] font-semibold mb-0.5' }, c.header),
                 c.render(row, idx))))),
-          isExp && h('div', { className: 'p-3 bg-[#FAF9F6] border-t border-[#EFECE6]' }, renderExpandedRow(row, idx)));
+          isExp && h('div', { className: 'tp-accordion-morph p-3 bg-[#FAF9F6] border-t border-[#EFECE6]' }, renderExpandedRow(row, idx)));
       }),
       pager);
   }
@@ -1813,7 +1772,9 @@ const DataTable = React.memo(function ({ columns, rows, emptyText = 'No records 
                     columns.map(col => h('td', { key: col.key, className: `py-2.5 px-3 ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''} ${col.tdClass || ''}` }, col.render(row, idx)))
                   ),
                   isExp && h('tr', { className: 'bg-[#FAF9F6]' },
-                    h('td', { colSpan: columns.length, className: 'p-3.5 border-t border-[#EFECE6]' }, renderExpandedRow(row, idx))
+                    h('td', { colSpan: columns.length, className: 'p-3.5 border-t border-[#EFECE6]' },
+                      h('div', { className: 'tp-accordion-morph' }, renderExpandedRow(row, idx))
+                    )
                   )
                 );
               })
@@ -3499,7 +3460,6 @@ function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase,
     { key: 'qtyRate', header: 'Qty × Rate (Incl. GST)', align: 'right', render: s => h('div', null, h('div', { className: 'font-semibold' }, `${fmtKG(s.qty)} @ ₹${s.sRate}`), h('div', { className: 'text-[10px] text-[#3F3E3A]' }, s.majuri > 0 ? `${fmtINR(s.saleValue)} (incl. ₹${s.majuri} majuri)` : fmtINR(s.saleValue))) },
     { key: 'profit', header: 'Net P/L', align: 'right', render: s => s.needsLotMap ? h('span', { className: 'text-[#92400E] font-semibold' }, '—') : h('div', null, h('div', { className: `font-extrabold ${s.totalProfit >= 0 ? 'text-[#0F5132]' : 'text-[#B42318]'}` }, fmtINR(s.totalProfit)), h('div', { className: 'text-[10px] text-[#3F3E3A]' }, `Dalali ${s.brokPct}% (${fmtINR(s.brokerage)})`)) },
     { key: 'act', header: '', align: 'right', render: s => h('div', { className: 'inline-flex items-center gap-1' },
-      h('button', { type: 'button', onClick: () => setExpandedSaleId(p => (p === s.id ? null : s.id)), title: 'Match Lot Accordion', className: `px-2 py-1 rounded-lg text-[10px] font-bold ${expandedSaleId === s.id ? 'bg-[#116D51] text-white' : 'bg-white/80 hover:bg-white text-[#116D51] border border-black/10'}` }, expandedSaleId === s.id ? 'Lot ▴' : 'Lot ▾'),
       h('button', { type: 'button', onClick: () => onOpenReceipt(s.id), title: 'Chitti', className: 'p-1.5 rounded-lg hover:bg-white/70 text-[#116D51]' }, h(Printer, { className: 'w-3.5 h-3.5' })),
       h('button', { type: 'button', onClick: () => onOpenKasarReturn(s), title: 'Kasar / Return', className: 'px-1.5 py-1 rounded-lg hover:bg-white/70 text-[#92400E] text-[10px] font-bold' }, 'Kasar'),
       h('button', { type: 'button', onClick: () => onEditSale(s), title: 'Edit', className: 'p-1.5 rounded-lg hover:bg-white/70 text-[#141514]' }, h(Edit3, { className: 'w-3.5 h-3.5' })),
@@ -5485,7 +5445,6 @@ function App() {
   const lockVaultNow = useCallback(async () => {
     if (needsSetupRef.current || vaultLockedRef.current) return;
     await flushLocalSnapshot(true);
-    TP_Crypto.clearKeyCache();
     vaultPassRef.current = ''; setUnlockInput(''); setUnlockError(''); setRecoverMode(false); setVaultLocked(true);
     const blank = tpEmptyLedger();
     setLedger(blank); ledgerRef.current = blank; historyRef.current = { past: [], future: [] };
