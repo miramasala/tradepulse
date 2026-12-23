@@ -8,8 +8,8 @@
 <title>TradePulse ERP — Mandi & CB Ledger</title>
 <!-- NOTE: For production or competition submission, bundle React, ReactDOM, and Tailwind locally via Vite/esbuild instead of loading from external CDNs. -->
 <script src="https://cdn.tailwindcss.com"></script>
-<script crossorigin="anonymous" integrity="sha384-DGyLxAyjq0f9SPpVee6y4vD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script crossorigin="anonymous" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script crossorigin="anonymous" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin="anonymous" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <style>
 :root{--tp-spring:cubic-bezier(.34,1.56,.64,1);--tp-ease-out:cubic-bezier(.22,1,.36,1);--tp-ease-in:cubic-bezier(.4,0,1,1);--tp-bg:#F7F6F2;--tp-surface:#FFFFFF;--tp-subtle:#F1EFE9;--tp-ink:#141514;--tp-muted:#6E6D68;--tp-accent:#116D51;--tp-accent-hover:#0D5740;--tp-accent-soft:#EBF5F1;--tp-warn:#B45309;--tp-danger:#B42318;--tp-border:#E4E1D8}
 *{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
@@ -329,9 +329,16 @@ const TP_IDB = {
 };
 
 const TP_Crypto = {
-  ITERATIONS: 600000,
+  ITERATIONS: 1000000,
   _keyCache: null,
   clearKeyCache() { TP_Crypto._keyCache = null; },
+  safeEqual(a, b) {
+    const x = String(a ?? ''), y = String(b ?? '');
+    const len = Math.max(x.length, y.length);
+    let diff = x.length ^ y.length;
+    for (let i = 0; i < len; i++) diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);
+    return diff === 0;
+  },
   assertCryptoAvailable() {
     if (!globalThis.crypto?.subtle) throw new Error('Web Crypto unavailable. Open TradePulse over https:// or http://localhost so encryption can protect your vault.');
   },
@@ -4990,8 +4997,12 @@ function App() {
   const [unlockInput, setUnlockInput] = useState('');
   const [unlockError, setUnlockError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
-  const [failedAttempts, setFailedAttempts] = useState(0);
-  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [failedAttempts, setFailedAttempts] = useState(() => {
+    try { return parseInt(localStorage.getItem('tp_fail_count_v1') || '0', 10) || 0; } catch (_) { return 0; }
+  });
+  const [cooldownUntil, setCooldownUntil] = useState(() => {
+    try { return parseInt(localStorage.getItem('tp_cooldown_until_v1') || '0', 10) || 0; } catch (_) { return 0; }
+  });
   const [envWarning, setEnvWarning] = useState('');
   const [setupPass, setSetupPass] = useState('');
   const [setupPhone1, setSetupPhone1] = useState('');
@@ -5520,11 +5531,15 @@ function App() {
   const recordFailedAuth = useCallback(() => {
     const nf = failedAttempts + 1;
     setFailedAttempts(nf);
+    try { localStorage.setItem('tp_fail_count_v1', String(nf)); } catch (_) {}
     if (nf >= 5) {
-      setCooldownUntil(Date.now() + 30000);
-      setUnlockError('5 failed attempts. Wait 30 seconds or use 2-of-3 phone recovery below.');
+      const tier = nf >= 10 ? 1800000 : nf >= 8 ? 600000 : nf >= 6 ? 120000 : 30000;
+      const until = Date.now() + tier;
+      setCooldownUntil(until);
+      try { localStorage.setItem('tp_cooldown_until_v1', String(until)); } catch (_) {}
+      setUnlockError(`${nf} failed attempts. Locked for ${Math.round(tier / 1000)}s (persists across refresh).`);
     } else {
-      setUnlockError(`Incorrect password or PIN. (${nf}/5 attempts before recovery option appears)`);
+      setUnlockError(`Incorrect passphrase. (${nf}/5 attempts before lockout & recovery)`);
     }
   }, [failedAttempts]);
 
@@ -5592,6 +5607,7 @@ function App() {
       setUnlockInput('');
       setFailedAttempts(0);
       setCooldownUntil(0);
+      try { localStorage.removeItem('tp_fail_count_v1'); localStorage.removeItem('tp_cooldown_until_v1'); } catch (_) {}
       setVaultLocked(false);
       playMicroSound('unlock', soundOnRef.current);
       triggerUnlockIntro();
@@ -5626,6 +5642,7 @@ function App() {
       setLedger(clean); ledgerRef.current = clean;
       setRecPhoneA(''); setRecPhoneB(''); setRecNewPass(''); setRecoverMode(false); setVaultLocked(false);
       setFailedAttempts(0); setCooldownUntil(0);
+      try { localStorage.removeItem('tp_fail_count_v1'); localStorage.removeItem('tp_cooldown_until_v1'); } catch (_) {}
       playMicroSound('unlock', soundOnRef.current);
       triggerUnlockIntro();
       showToast('Vault revived with new password!');
@@ -6142,7 +6159,7 @@ function App() {
     tab === 'KHATA' && h(PartyCashKhataView, { data, selectedFY, khataFocus, onClearFocus: () => setKhataFocus(null), onQuick: openQuick, onDeleteBank: delBank, showToast }),
     tab === 'BANK' && h(BankExpensesView, { data, selectedFY, onQuick: openQuick, onDeleteBank: delBank, onDeleteExpense: delExp, onImportBankFiles: handleImportFiles, showToast }),
     tab === 'TALLY' && h(TallyOutstandingView, { data, onImportFiles: handleImportFiles, importHistory, onRollbackImport: rollbackImportBatch, onPurgeAllImported: purgeAllImportedData, purgeProgress, dedupPrompt, onResolveDedup: resolveDedupPrompt, onCloseDedup: () => setDedupPrompt(null), onClearOutstanding: () => commitLedger(pr => ({ ...pr, outstanding: [] })), onSetManualOs: setManualPartyOs, showToast }),
-    tab === 'MASTERS' && h(MastersBackupView, { targets, setTargets, selectedFY, masters: data.masters, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), onDeleteParty: (r, name) => delGate(`${r}:${name}`, name, () => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; return { ...pr, masters: { ...(pr.masters || {}), [k]: (pr.masters?.[k] || []).filter(x => normKey(x.name) !== normKey(name)) } }; })), onExportJson: () => triggerSafeDownload(new Blob([JSON.stringify(ledgerRef.current, null, 2)], { type: 'application/json' }), `TradePulse_Backup_${todayISO()}.json`), onExportEncryptedVault: async () => { const env = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; if (env) triggerSafeDownload(new Blob([env], { type: 'application/json' }), `TradePulse_Vault_${todayISO()}.tpvault`); else showToast('No encrypted vault found.', 'error'); }, onExportCsv: () => downloadCsv(`TradePulse_Sales_${todayISO()}.csv`, ['Date', 'Customer', 'Item', 'Qty', 'Rate', 'Value', 'Profit'], data.allEnrichedSales.map(s => [s.date, s.customer, s.item, s.qty, s.sRate, s.saleValue, s.totalProfit])), onChangePassword: handleChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud: verifyCloudConnection, onPullNow: async () => { const rp = await pullEncryptedCloud(vaultPassRef.current, null, true); if (rp) { const merged = mergeLedgersByRecord(ledgerRef.current, rp); commitLedger(merged, false); showToast('Pulled & merged cloud vault!'); } else showToast('Cloud vault already up to date.'); }, onPushNow: async () => { await flushLocalSnapshot(true); showToast('Pushed encrypted vault to cloud!'); }, onDeleteCloud: deleteCloudVault, onVerifyPassphrase: p => Boolean(vaultPassRef.current && String(p || '').trim() === vaultPassRef.current), showToast })
+    tab === 'MASTERS' && h(MastersBackupView, { targets, setTargets, selectedFY, masters: data.masters, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), onDeleteParty: (r, name) => delGate(`${r}:${name}`, `party ${name}`, () => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; return { ...pr, masters: { ...(pr.masters || {}), [k]: (pr.masters?.[k] || []).filter(x => normKey(x.name) !== normKey(name)) } }; })), onExportJson: () => triggerSafeDownload(new Blob([JSON.stringify(ledgerRef.current, null, 2)], { type: 'application/json' }), `TradePulse_Backup_${todayISO()}.json`), onExportEncryptedVault: async () => { const raw = localStorage.getItem(TP_CONFIG.LOCAL_KEY) || ''; if (!raw) { showToast('Nothing saved yet.', 'error'); return; } triggerSafeDownload(new Blob([raw], { type: 'application/json' }), `TradePulse_Vault_${todayISO()}.tpvault`); showToast('Encrypted .tpvault downloaded!'); }, onExportCsv: () => downloadCsv(`TradePulse_Sales_${selectedFY}.csv`, ['Date', 'Bill No', 'Mode', 'Customer', 'Item', 'Qty (KG)', 'Rate', 'Value', 'Dalali %', 'Profit'], data.enrichedSales.map(s => [fmtDate(s.date), s.voucherNo || '', s.effType, s.customer, formatItemWithLot(s.item, s.lotName), s.qty, s.sRate, s.saleValue, s.brokPct, s.needsLotMap ? '' : s.totalProfit])), onChangePassword: handleChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud: verifyCloudConnection, onPullNow: async () => { if (!vaultPassRef.current) return; const pulled = await pullEncryptedCloud(vaultPassRef.current, null, true); if (pulled) { const merged = mergeLedgersByRecord(ledgerRef.current, pulled); setLedger(merged); ledgerRef.current = merged; showToast('Pulled & merged cloud vault!'); } else showToast('Cloud vault is already up to date.'); }, onPushNow: async () => { await flushLocalSnapshot(true); showToast('Encrypted vault pushed to cloud!'); }, onDeleteCloud: deleteCloudVault, onVerifyPassphrase: p => Boolean(vaultPassRef.current && TP_Crypto.safeEqual(String(p || '').trim(), vaultPassRef.current)), showToast })
   ];
   return h(React.Fragment, null,
     !isDesktop && h(MobileEmeraldShell, { tab, setTab, selectedFY, setSelectedFY: pickFY, availableFYs, targets, data, openQuick, openReceipt: setReceiptSaleId, openKhata, autoMatchDeals, NAV_ITEMS, showToast, onLockNow: lockVaultNow, onPanicWipe: guardedWipe, undoRedo: undoRedoBtns, theme, onToggleTheme: toggleTheme }, ...tabViews),
