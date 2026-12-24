@@ -1895,7 +1895,7 @@ function printDomNode(fn) {
   });
 }
 
-// ==== MODULE: MODALS (DUPLICATE PROMPT, STATEMENT, KASAR, QUICK ENTRY, CHITTI) ====
+// ==== MODULE: MODALS (DUPLICATE PROMPT, STATEMENT, KASAR, QUICK ENTRY, RETAIL_SALES_RECEIPT) ====
 function DuplicatePromptModal({ summary, onResolve, onClose }) {
   const [mode, setMode] = useState('SKIP');
   const zi = useMemo(() => nextModalZ(), []);
@@ -3192,7 +3192,7 @@ function MobileEmeraldShell({ tab, setTab, selectedFY, setSelectedFY, availableF
                 h(Fold, { open: !spC }, mm.topSkus.length === 0
                   ? h('div', { className: 'bg-white rounded-2xl p-6 text-center border border-[#E4E1D8] space-y-2' }, h('div', { className: 'text-sm font-bold text-[#141514]' }, 'Your mandi desk is clear.'), h('p', { className: 'text-xs text-[#6E6D68]' }, 'Tap + below to log your first sale or import Tally XML.'))
                   : h('div', { className: 'bg-white rounded-2xl border border-[#E4E1D8] divide-y divide-[#F2EFE9] overflow-hidden' },
-                      mm.topSkus.map((sku, idx) => h(SwipeableRow, { key: sku.name, onTap: () => setTab('DEALS'), actions: [{ key: 'chitti', label: 'Chitti', icon: h(Printer, { className: 'w-4 h-4' }), style: { background: '#102620' }, onClick: () => openReceipt(sku.latestSaleId) }, { key: 'deals', label: 'Deals', icon: h(Edit3, { className: 'w-4 h-4' }), style: { background: '#116D51' }, onClick: () => setTab('DEALS') }] },
+                      mm.topSkus.map((sku, idx) => h(SwipeableRow, { key: sku.name, onTap: () => setTab('DEALS'), actions: [{ key: 'retailSalesReceipt', label: 'RetailSalesReceipt', icon: h(Printer, { className: 'w-4 h-4' }), style: { background: '#102620' }, onClick: () => openReceipt(sku.latestSaleId) }, { key: 'deals', label: 'Deals', icon: h(Edit3, { className: 'w-4 h-4' }), style: { background: '#116D51' }, onClick: () => setTab('DEALS') }] },
                         h('div', { style: { '--stagger-i': idx }, className: 'tp-stagger-item px-3.5 py-3 flex items-center justify-between gap-3 bg-white active:bg-[#F3F8F6] cursor-pointer' },
                           h('div', { className: 'flex items-center gap-3 min-w-0' },
                             h('div', { className: 'w-9 h-9 rounded-full bg-[#EBF5F1] text-[#116D51] font-extrabold text-xs flex items-center justify-center shrink-0' }, sku.name.slice(0, 2)),
@@ -3660,7 +3660,7 @@ function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase,
     { key: 'qtyRate', header: 'Qty × Rate (Incl. GST)', align: 'right', render: s => h('div', null, h('div', { className: 'font-semibold' }, `${fmtKG(s.qty)} @ ₹${s.sRate}`), h('div', { className: 'text-[10px] text-[#3F3E3A]' }, s.majuri > 0 ? `${fmtINR(s.saleValue)} (incl. ₹${s.majuri} majuri)` : fmtINR(s.saleValue))) },
     { key: 'profit', header: 'Net P/L', align: 'right', render: s => s.needsLotMap ? h('span', { className: 'text-[#92400E] font-semibold' }, '—') : h('div', null, h('div', { className: `font-extrabold ${s.totalProfit >= 0 ? 'text-[#0F5132]' : 'text-[#B42318]'}` }, fmtINR(s.totalProfit)), h('div', { className: 'text-[10px] text-[#3F3E3A]' }, `Dalali ${s.brokPct}% (${fmtINR(s.brokerage)})`)) },
     { key: 'act', header: '', align: 'right', render: s => h('div', { className: 'inline-flex items-center gap-1' },
-      h('button', { type: 'button', onClick: () => onOpenReceipt(s.id), title: 'Chitti', className: 'p-1.5 rounded-lg hover:bg-white/70 text-[#116D51]' }, h(Printer, { className: 'w-3.5 h-3.5' })),
+      h('button', { type: 'button', onClick: () => onOpenReceipt(s.id), title: 'RetailSalesReceipt', className: 'p-1.5 rounded-lg hover:bg-white/70 text-[#116D51]' }, h(Printer, { className: 'w-3.5 h-3.5' })),
       h('button', { type: 'button', onClick: () => onOpenKasarReturn(s), title: 'Kasar / Return', className: 'px-1.5 py-1 rounded-lg hover:bg-white/70 text-[#92400E] text-[10px] font-bold' }, 'Kasar'),
       h('button', { type: 'button', onClick: () => onEditSale(s), title: 'Edit', className: 'p-1.5 rounded-lg hover:bg-white/70 text-[#141514]' }, h(Edit3, { className: 'w-3.5 h-3.5' })),
       h('button', { type: 'button', onClick: () => onDeleteSale(s.id), title: 'Delete', className: 'p-1.5 rounded-lg hover:bg-white/70 text-[#B42318]' }, h(Trash2, { className: 'w-3.5 h-3.5' }))
@@ -3828,7 +3828,7 @@ function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase,
     subTab === 'SALES' && h(DataTable, {
       columns: saleCols,
       card: saleCard,
-      swipe: s => [swAct('chitti', 'Chitti', Printer, '#102620', () => onOpenReceipt(s.id)), swAct('kasar', 'Kasar', ArrowLeftRight, '#92400E', () => onOpenKasarReturn(s)), swAct('edit', 'Edit', Edit3, '#116D51', () => onEditSale(s)), swAct('del', 'Delete', Trash2, '#B42318', () => onDeleteSale(s.id))],
+      swipe: s => [swAct('retailSalesReceipt', 'RetailSalesReceipt', Printer, '#102620', () => onOpenReceipt(s.id)), swAct('kasar', 'Kasar', ArrowLeftRight, '#92400E', () => onOpenKasarReturn(s)), swAct('edit', 'Edit', Edit3, '#116D51', () => onEditSale(s)), swAct('del', 'Delete', Trash2, '#B42318', () => onDeleteSale(s.id))],
       rows: filteredSales,
       emptyText: 'No sale rows match your filter.',
       expandedRowId: expandedSaleId,
@@ -4078,7 +4078,7 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
         if ((s.effType === 'CB' || s.effType === 'ZERO') && s.matchedPurchaseId && supplierPurIds.has(s.matchedPurchaseId) && !countedPurIds.has(s.matchedPurchaseId)) {
           const pur = data.allEnrichedPurchases.find(p => p.id === s.matchedPurchaseId);
           if (!pur) return;
-          const chittiRate = nn(s.pRate) > 0 ? nn(s.pRate) : nn(s.sRate);
+          const retailSalesReceiptRate = nn(s.pRate) > 0 ? nn(s.pRate) : nn(s.sRate);
           const bill = nn(s.billComponent);
           const zero = nn(s.cashComponent);
           const total = r2(bill + zero);
@@ -4086,7 +4086,7 @@ function PartyCashKhataView({ data, selectedFY, khataFocus, onClearFocus, onQuic
             id: `s_${s.id}`, date: s.date, receivedDate: null,
             billNo: pur.voucherNo || '',
             item: pur.lotName ? pur.lotName : formatItemWithLot(pur.item, pur.lotName),
-            rate: chittiRate, qty: s.qty,
+            rate: retailSalesReceiptRate, qty: s.qty,
             total, bill, zero, effType: s.effType,
             isCB: s.effType === 'CB', debit: zero, credit: 0, canDelete: false
           });
@@ -4979,7 +4979,7 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
   const billDeducted = mode === 'CB' ? Math.min(grossWithMajuri, nn(billAmtEdit)) : mode === 'BILL' ? grossWithMajuri : 0;
   const netPayable = r2(Math.max(0, grossWithMajuri - billDeducted));
 
-  const saveChittiAdjustments = () => {
+  const saveRetailSalesReceiptAdjustments = () => {
     if (!onUpdateSaleFields) return;
     onUpdateSaleFields(sale.id, {
       voucherNo: safeText(billRefEdit, 48),
@@ -4988,7 +4988,7 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
       saleValue: grossWithMajuri,
       billAmount: mode === 'CB' ? nn(billAmtEdit) : mode === 'ZERO' ? 0 : baseAmt
     });
-    if (showToast) showToast('Chitti saved!');
+    if (showToast) showToast('RetailSalesReceipt saved!');
   };
 
   const handlePrint = () => {
@@ -5008,7 +5008,7 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
     });
   };
 
-  const renderChittiCanvas = () => {
+  const renderRetailSalesReceiptCanvas = () => {
     const w = 640, hgt = 520, cv = document.createElement('canvas');
     cv.width = w; cv.height = hgt;
     const ctx = cv.getContext('2d');
@@ -5017,7 +5017,7 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
     ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 24px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('卐 || SHREE || 卐', w / 2, 42);
     ctx.font = '13px system-ui, sans-serif'; ctx.fillStyle = '#A7F3D0';
-    ctx.fillText(`Chitti Memo • ${fmtDate(sale.date)} • Ref #${billRefEdit || sale.id.slice(-4)}`, w / 2, 70);
+    ctx.fillText(`RetailSalesReceipt Memo • ${fmtDate(sale.date)} • Ref #${billRefEdit || sale.id.slice(-4)}`, w / 2, 70);
     ctx.textAlign = 'left'; ctx.fillStyle = '#102620'; ctx.font = 'bold 28px system-ui, sans-serif';
     ctx.fillText(markEdit || '—', 36, 138);
     ctx.font = '13px system-ui, sans-serif'; ctx.fillStyle = '#6E6D68';
@@ -5034,33 +5034,33 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
     drawRow('(+) Majuri / Hamali', fmtINR(majuriAmt), 296);
     if (mode === 'CB') drawRow('(-) CB Bill Portion', fmtINR(billDeducted), 332, '#92400E');
     ctx.strokeStyle = '#102620'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(36, 360); ctx.lineTo(w - 36, 360); ctx.stroke();
-    drawRow('Net Chitti Payable', fmtINR(netPayable), 400, '#102620', true);
+    drawRow('Net RetailSalesReceipt Payable', fmtINR(netPayable), 400, '#102620', true);
     ctx.textAlign = 'center'; ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#8A8880';
     ctx.fillText('Generated via TradePulse ERP', w / 2, 480);
     return cv;
   };
 
   const dlJpg = () => {
-    const cv = renderChittiCanvas();
-    cv.toBlob(blob => { if (blob) { triggerSafeDownload(blob, `Shree_Chitti_${markEdit || 'memo'}_${billRefEdit || 'chitti'}.jpg`); if (showToast) showToast('Customer JPG downloaded!'); } }, 'image/jpeg', 0.95);
+    const cv = renderRetailSalesReceiptCanvas();
+    cv.toBlob(blob => { if (blob) { triggerSafeDownload(blob, `Shree_RetailSalesReceipt_${markEdit || 'memo'}_${billRefEdit || 'retailSalesReceipt'}.jpg`); if (showToast) showToast('Customer JPG downloaded!'); } }, 'image/jpeg', 0.95);
   };
 
-  const copyChitti = () => {
-    const cv = renderChittiCanvas();
+  const copyRetailSalesReceipt = () => {
+    const cv = renderRetailSalesReceiptCanvas();
     cv.toBlob(async blob => {
       if (!blob) return;
       try {
         if (navigator.clipboard && window.ClipboardItem) {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          if (showToast) showToast('Chitti image copied! Ready to paste in WhatsApp.');
+          if (showToast) showToast('RetailSalesReceipt image copied! Ready to paste in WhatsApp.');
           return;
         }
       } catch (_) {}
-      const txt = `卐 || SHREE || 卐\nRef #${billRefEdit || sale.id.slice(-4)} • ${fmtDate(sale.date)}\nMark: ${markEdit || '—'}\n${formatItemWithLot(sale.item, sale.lotName)}\n${fmtKG(sale.qty)} @ ₹${sale.sRate}/kg\nGoods Value: ${fmtINR(baseAmt)}\n(+) Majuri: ${fmtINR(majuriAmt)}${mode === 'CB' ? `\n(-) CB Bill Portion: ${fmtINR(billDeducted)}` : ''}\nNet Chitti Payable: ${fmtINR(netPayable)}`;
+      const txt = `卐 || SHREE || 卐\nRef #${billRefEdit || sale.id.slice(-4)} • ${fmtDate(sale.date)}\nMark: ${markEdit || '—'}\n${formatItemWithLot(sale.item, sale.lotName)}\n${fmtKG(sale.qty)} @ ₹${sale.sRate}/kg\nGoods Value: ${fmtINR(baseAmt)}\n(+) Majuri: ${fmtINR(majuriAmt)}${mode === 'CB' ? `\n(-) CB Bill Portion: ${fmtINR(billDeducted)}` : ''}\nNet RetailSalesReceipt Payable: ${fmtINR(netPayable)}`;
       const ta = document.createElement('textarea');
       ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); if (showToast) showToast('Copied Chitti summary (no Dalali/Profit).'); } catch (_) { if (showToast) showToast('Copy blocked — use Save JPG.', 'error'); }
+      try { document.execCommand('copy'); if (showToast) showToast('Copied RetailSalesReceipt summary (no Dalali/Profit).'); } catch (_) { if (showToast) showToast('Copy blocked — use Save JPG.', 'error'); }
       document.body.removeChild(ta);
     }, 'image/png');
   };
@@ -5070,7 +5070,7 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
       h('div', { onClick: e => e.stopPropagation(), className: 'bg-white rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl border border-[#E4E1D8] tp-modal-spring max-h-[92vh] overflow-y-auto' },
         h('div', { className: 'flex items-center justify-between pb-3 border-b border-[#EFECE6]' },
           h('div', null,
-            h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Shree Chitti Preview'),
+            h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Shree RetailSalesReceipt Preview'),
             h('div', { className: 'text-[11px] text-[#6E6D68]' }, `${markEdit || sale.customer} • ${fmtDate(sale.date)}`)
           ),
           h('button', { type: 'button', onClick: onClose, className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
@@ -5097,7 +5097,7 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
               h('div', { className: 'flex justify-between' }, h('span', null, 'Goods Value'), h('span', { className: 'font-bold' }, fmtINR(baseAmt))),
               h('div', { className: 'flex justify-between' }, h('span', null, '(+) Majuri / Hamali'), h('span', { className: 'font-bold' }, fmtINR(majuriAmt))),
               mode === 'CB' && h('div', { className: 'flex justify-between text-[#92400E]' }, h('span', null, '(-) CB Bill Portion'), h('span', { className: 'font-bold' }, `− ${fmtINR(billDeducted)}`)),
-              h('div', { className: 'flex justify-between pt-2 border-t-2 border-[#102620] text-sm font-extrabold text-[#102620]' }, h('span', null, 'Net Chitti Payable'), h('span', null, fmtINR(netPayable)))
+              h('div', { className: 'flex justify-between pt-2 border-t-2 border-[#102620] text-sm font-extrabold text-[#102620]' }, h('span', null, 'Net RetailSalesReceipt Payable'), h('span', null, fmtINR(netPayable)))
             )
           )
         ),
@@ -5133,9 +5133,9 @@ function ShreeReceiptModal({ sale, onClose, onUpdateSaleFields, showToast }) {
         ),
 
         h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
-          h('button', { type: 'button', onClick: saveChittiAdjustments, className: `px-3 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Save Chitti'),
+          h('button', { type: 'button', onClick: saveRetailSalesReceiptAdjustments, className: `px-3 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Save RetailSalesReceipt'),
           h('div', { className: 'flex flex-wrap items-center gap-2' },
-            h('button', { type: 'button', onClick: copyChitti, className: `px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.ghost}` }, 'Copy Chitti'),
+            h('button', { type: 'button', onClick: copyRetailSalesReceipt, className: `px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.ghost}` }, 'Copy RetailSalesReceipt'),
             h('button', { type: 'button', onClick: dlJpg, className: `px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.primary}` }, h(Download, { className: 'w-3.5 h-3.5' }), 'Save Customer JPG'),
             h('button', { type: 'button', onClick: handlePrint, className: `px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.ghost}` }, h(Printer, { className: 'w-3.5 h-3.5' }), 'Print')
           )
