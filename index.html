@@ -4606,7 +4606,7 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
 
 function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddParty, onDeleteParty, onExportJson, onExportEncryptedVault, onExportCsv, onChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud, onPullNow, onPushNow, onDeleteCloud, onVerifyPassphrase, showToast }) {
   const [role, setRole] = useState('CUSTOMER'), [name, setName] = useState(''), [mark, setMark] = useState(''), [brok, setBrok] = useState('1');
-  const [newPass, setNewPass] = useState(''), [passMsg, setPassMsg] = useState('');
+  const [currentPass, setCurrentPass] = useState(''), [newPass, setNewPass] = useState(''), [confirmPass, setConfirmPass] = useState(''), [passMsg, setPassMsg] = useState(''), [passErr, setPassErr] = useState('');
   const [cloudRevealed, setCloudRevealed] = useState(false);
   const [revealPromptOpen, setRevealPromptOpen] = useState(false);
   const [revealPassInput, setRevealPassInput] = useState('');
@@ -4638,321 +4638,35 @@ function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddPart
   };
   const handlePass = async e => {
     e.preventDefault();
-    if (newPass.trim().length < 12) { setPassMsg('Use a strong passphrase of at least 12 characters.'); return; }
-    try { await onChangePassword(newPass.trim()); setNewPass(''); setPassMsg('Passphrase updated and vault re-encrypted.'); } catch (err) { setPassMsg(err?.message || 'Failed'); }
-  };
-  const saveCloud = async e => {
-    e.preventDefault();
-    const nextCfg = {
-      provider: cloudDraft.provider || 'FIREBASE',
-      url: cloudDraft.url.trim().replace(/\/+$/, ''),
-      anonKey: cloudDraft.anonKey.trim(),
-      vaultId: safeText(cloudDraft.vaultId || 'my-vault-id', 80).replace(/[^A-Za-z0-9_-]/g, '_') || 'my-vault-id',
-      autoSync: Boolean(cloudDraft.autoSync)
-    };
-    setCloudSyncCfg(nextCfg);
-    if (onVerifyCloud) await onVerifyCloud(nextCfg);
-    else if (showToast) showToast('Cloud Vault settings saved.');
-  };
-  const list = role === 'CUSTOMER' ? (masters?.customers || []) : (masters?.suppliers || []);
-  const isFirebase = (cloudDraft.provider || 'FIREBASE') === 'FIREBASE';
-  const connected = cloudStatus?.state === 'CONNECTED';
-  const checking = cloudStatus?.state === 'CHECKING';
-  const hasSavedCloud = Boolean((cloudDraft.url || '').trim() || (cloudDraft.vaultId || '').trim());
-  const maskText = (str, seed = '••••') => (str ? '•'.repeat(Math.min(28, Math.max(10, String(str).length))) : seed);
-  const maskedStatusDetail = !cloudRevealed && cloudDraft.vaultId && cloudStatus?.detail
-    ? String(cloudStatus.detail).replaceAll(cloudDraft.vaultId, '••••••••••••')
-    : cloudStatus?.detail;
-
-  const handleEyeToggle = () => {
-    if (cloudRevealed) {
-      setCloudRevealed(false);
-      return;
+    setPassMsg('');
+    setPassErr('');
+    if (!currentPass) { setPassErr('Enter your current vault passphrase first.'); return; }
+    if (onVerifyPassphrase && !onVerifyPassphrase(currentPass)) { setPassErr('Current vault passphrase is incorrect.'); return; }
+    if (newPass.trim().length < 12) { setPassErr('Use a strong passphrase of at least 12 characters.'); return; }
+    if (newPass.trim() !== confirmPass.trim()) { setPassErr('New passphrases do not match.'); return; }
+    try {
+      await onChangePassword(newPass.trim());
+      setCurrentPass(''); setNewPass(''); setConfirmPass('');
+      setPassMsg('Passphrase updated and vault re-encrypted.');
+    } catch (err) {
+      setPassErr(err?.message || 'Failed to update passphrase.');
     }
-    setRevealPassInput('');
-    setRevealErr('');
-    setRevealPromptOpen(true);
-  };
-
-  const confirmReveal = e => {
-    e.preventDefault();
-    const ok = onVerifyPassphrase ? onVerifyPassphrase(revealPassInput) : Boolean(revealPassInput);
-    if (!ok) {
-      setRevealErr('Incorrect vault passphrase.');
-      return;
-    }
-    setCloudRevealed(true);
-    setRevealPromptOpen(false);
-    setRevealPassInput('');
-    setRevealErr('');
   };
 
   return h('div', { className: 'space-y-4 tp-page-in' },
-    h(MonthlyTargetsCard, { targets, setTargets, fy: selectedFY }),
-    h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 sm:p-6 space-y-4' },
-      h('div', { className: 'font-extrabold text-base text-[#141514]' }, 'Parties & Default Dalali / Marks'),
-      h(JellySegmentedBar, { items: [{ id: 'CUSTOMER', label: 'Customers' }, { id: 'SUPPLIER', label: 'Suppliers' }], value: role, onChange: setRole }),
-      h('form', { onSubmit: handleAdd, className: 'grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs' },
-        h('input', { type: 'text', required: true, value: name, onChange: e => setName(e.target.value), placeholder: `${role === 'CUSTOMER' ? 'Customer' : 'Supplier'} name…`, className: 'sm:col-span-2 bg-white border border-[#DFDCD3] rounded-xl px-3 py-2 font-semibold outline-none' }),
-        h('input', { type: 'text', value: mark, onChange: e => setMark(e.target.value), placeholder: 'Mark (e.g. JAA)', className: 'bg-white border border-[#DFDCD3] rounded-xl px-3 py-2 uppercase outline-none' }),
-        h('div', { className: 'flex gap-2' },
-          h('input', { type: 'number', step: '0.25', value: brok, onChange: e => setBrok(e.target.value), placeholder: 'Dalali %', className: 'w-20 bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-2 font-bold outline-none' }),
-          h('button', { type: 'submit', className: `flex-1 px-3 py-2 rounded-xl ${BTN.primary}` }, 'Add')
-        )
-      ),
-      h('div', { className: 'divide-y divide-[#F2EFE9] border border-[#E4E1D8] rounded-xl bg-white max-h-60 overflow-y-auto text-xs' },
-        list.length === 0
-          ? h('div', { className: 'p-6 text-center text-[#8A8880]' }, 'No saved parties yet.')
-          : list.map(p => h('div', { key: p.name, 'data-rid': `${role}:${p.name}`, className: 'px-3.5 py-2.5 flex items-center justify-between gap-2' },
-              h('div', null, h('span', { className: 'font-bold text-[#141514]' }, p.name), p.mark && h('span', { className: 'ml-2 px-1.5 py-0.5 rounded bg-[#EBF5F1] text-[#116D51] text-[10px] font-bold' }, p.mark), h('span', { className: 'ml-2 text-[11px] text-[#6E6D68]' }, `Dalali ${p.defaultBrok ?? 1}%`)),
-              h('button', { type: 'button', onClick: () => onDeleteParty(role, p.name), className: 'p-1 text-[#B42318] hover:bg-[#FEE2E2] rounded' }, h(Trash2, { className: 'w-3.5 h-3.5' }))
-            ))
-      )
-    ),
-    h('form', { onSubmit: saveCloud, className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 sm:p-6 space-y-3.5 text-xs' },
-      h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
-        h('div', { className: 'space-y-1' },
-          h('div', { className: 'flex flex-wrap items-center gap-2' },
-            h('span', { className: 'font-extrabold text-base text-[#141514]' }, 'Zero-Click Encrypted Cloud Sync'),
-            connected
-              ? h('span', { className: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EBF5F1] text-[#116D51] border border-[#CBE5DB] text-[11px] font-extrabold' }, '✓ Connected to Cloud')
-              : checking
-                ? h('span', { className: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[11px] font-bold' }, 'Verifying…')
-                : h('span', { className: 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4F2EC] text-[#6E6D68] border border-[#E4E1D8] text-[11px] font-bold' }, '✕ Not Connected')
-          ),
-          h('div', { className: 'text-[11px] text-[#6E6D68]' }, maskedStatusDetail || 'Encrypts with AES-256-GCM in your browser before syncing across phone & desktop.')
-        ),
-        h('div', { className: 'flex items-center gap-2' },
-          h('button', { type: 'button', onClick: handleEyeToggle, title: cloudRevealed ? 'Hide Cloud Credentials' : 'Reveal Cloud Credentials (Password Required)', 'aria-label': cloudRevealed ? 'Hide Cloud Credentials' : 'Reveal Cloud Credentials', className: `px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 ${BTN.ghost}` }, cloudRevealed ? h(EyeOff, { className: 'w-3.5 h-3.5' }) : h(Eye, { className: 'w-3.5 h-3.5' }), cloudRevealed ? 'Hide' : 'Show'),
-          h('button', { type: 'button', onClick: onPullNow, className: `px-3 py-1.5 rounded-xl ${BTN.ghost}` }, 'Pull Cloud'),
-          h('button', { type: 'button', onClick: onPushNow, className: `px-3 py-1.5 rounded-xl ${BTN.ghost}` }, 'Push Cloud')
-        )
-      ),
-      h(JellySegmentedBar, {
-        items: [{ id: 'FIREBASE', label: 'Firebase RTDB (1 URL • No SQL)' }, { id: 'SUPABASE', label: 'Supabase (PostgreSQL)' }],
-        value: cloudDraft.provider,
-        onChange: prov => setCloudDraft(p => ({ ...p, provider: prov }))
-      }),
-      isFirebase
-        ? h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5' },
-            h('input', { type: cloudRevealed ? 'url' : 'text', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.url : (cloudDraft.url ? 'x7#kP9@mL2!qR5$vN8&tW4*zB6^cD' : ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, url: e.target.value })), placeholder: 'https://your-project-default-rtdb.firebaseio.com', className: `sm:col-span-2 bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none ${!cloudRevealed && cloudDraft.url ? 'font-mono tracking-widest text-[#8A8880] select-none' : ''}` }),
-            h('input', { type: cloudRevealed ? 'text' : 'password', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.vaultId : maskText(cloudDraft.vaultId, ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, vaultId: e.target.value })), placeholder: 'Vault Sync ID (e.g. my-vault-id)', className: `bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none ${!cloudRevealed && cloudDraft.vaultId ? 'tracking-widest text-[#8A8880] select-none' : ''}` })
-          )
-        : h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5' },
-            h('input', { type: cloudRevealed ? 'url' : 'text', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.url : (cloudDraft.url ? 'x7#kP9@mL2!qR5$vN8&tW4' : ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, url: e.target.value })), placeholder: 'https://xxxx.supabase.co', className: `bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none ${!cloudRevealed && cloudDraft.url ? 'font-mono tracking-widest text-[#8A8880] select-none' : ''}` }),
-            h('input', { type: cloudRevealed ? 'text' : 'password', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.anonKey : maskText(cloudDraft.anonKey, ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, anonKey: e.target.value })), placeholder: 'Supabase publishable / anon key', className: 'bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 outline-none' }),
-            h('input', { type: cloudRevealed ? 'text' : 'password', readOnly: !cloudRevealed && hasSavedCloud, value: cloudRevealed ? cloudDraft.vaultId : maskText(cloudDraft.vaultId, ''), onChange: e => cloudRevealed && setCloudDraft(p => ({ ...p, vaultId: e.target.value })), placeholder: 'Vault Sync ID', className: `bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none ${!cloudRevealed && cloudDraft.vaultId ? 'tracking-widest text-[#8A8880] select-none' : ''}` })
-          ),
-      h('div', { className: 'flex flex-wrap items-center justify-between gap-2 pt-1' },
-        h('label', { className: 'flex items-center gap-2 cursor-pointer font-semibold text-[#4A4945]' }, h('input', { type: 'checkbox', checked: cloudDraft.autoSync, onChange: e => setCloudDraft(p => ({ ...p, autoSync: e.target.checked })), className: 'tp-chk' }), 'Auto-pull on unlock & auto-push on save'),
-        h('div', { className: 'flex items-center gap-2' },
-          onDeleteCloud && cloudRevealed && cloudDraft.url && cloudDraft.vaultId && h('button', { type: 'button', disabled: checking, onClick: () => onDeleteCloud(cloudDraft), className: 'px-3 py-2 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B42318] font-bold transition-colors' }, checking ? 'Deleting…' : 'Delete Cloud Vault'),
-          h('button', { type: 'submit', disabled: checking, className: `px-4 py-2 rounded-xl ${BTN.primary}` }, checking ? 'Connecting…' : 'Save & Verify Cloud')
-        )
-      ),
-      maskedStatusDetail && h('div', { className: `p-2.5 rounded-xl text-[11px] font-semibold border ${cloudStatus.state === 'ERROR' ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B42318]' : cloudStatus.state === 'CONNECTED' ? 'bg-[#EBF5F1] border-[#CBE5DB] text-[#116D51]' : 'bg-[#FAF9F6] border-[#E4E1D8] text-[#4A4945]'}` }, maskedStatusDetail)
-    ),
-    revealPromptOpen && ReactDOM.createPortal(
-      h('div', { style: { position: 'fixed', inset: 0, zIndex: 9998 }, className: 'bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4', onClick: () => setRevealPromptOpen(false) },
-        h('form', { onClick: e => e.stopPropagation(), onSubmit: confirmReveal, className: 'bg-white rounded-2xl w-full max-w-sm p-5 space-y-3.5 shadow-2xl border border-[#E4E1D8] tp-modal-spring text-xs' },
-          h('div', { className: 'flex items-center justify-between pb-2 border-b border-[#EFECE6]' },
-            h('span', { className: 'font-extrabold text-sm text-[#141514]' }, 'Enter Vault Passphrase'),
-            h('button', { type: 'button', onClick: () => setRevealPromptOpen(false), className: 'p-1 rounded-lg bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
-          ),
-          h('div', { className: 'text-[#6E6D68]' }, 'Verify your vault passphrase to reveal and edit your Cloud URL and Vault Sync ID.'),
-          h('input', { type: 'password', autoFocus: true, required: true, value: revealPassInput, onChange: e => { setRevealPassInput(e.target.value); setRevealErr(''); }, placeholder: 'Enter your vault passphrase…', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' }),
-          revealErr && h('div', { className: 'text-[11px] font-bold text-[#B42318]' }, revealErr),
-          h('div', { className: 'flex justify-end gap-2 pt-1' },
-            h('button', { type: 'button', onClick: () => setRevealPromptOpen(false), className: `px-3.5 py-2 rounded-xl ${BTN.ghost}` }, 'Cancel'),
-            h('button', { type: 'submit', className: `px-4 py-2 rounded-xl ${BTN.primary}` }, 'Reveal')
-          )
-        )
-      ),
-      document.body
-    ),
-    h('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-4' },
-      h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3 text-xs' },
-        h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Backup & Export'),
-        h('div', { className: 'flex flex-wrap gap-2' },
-          h('button', { type: 'button', onClick: onExportEncryptedVault, className: `px-3.5 py-2 rounded-xl ${BTN.primary}` }, 'Encrypted .tpvault'),
-          h('button', { type: 'button', onClick: onExportJson, className: `px-3.5 py-2 rounded-xl ${BTN.ghost}` }, 'JSON Snapshot'),
-          h('button', { type: 'button', onClick: onExportCsv, className: `px-3.5 py-2 rounded-xl ${BTN.ghost}` }, 'Sales CSV')
-        )
-      ),
-      h('form', { onSubmit: handlePass, className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3 text-xs' },
+    h('form', { onSubmit: handlePass, className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3 text-xs' },
         h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Change Vault Passphrase'),
-        h('div', { className: 'flex gap-2' },
-          h('input', { type: 'password', value: newPass, onChange: e => setNewPass(e.target.value), placeholder: 'New passphrase (min 12 chars)…', className: 'flex-1 bg-white border border-[#DFDCD3] rounded-xl px-3 py-2 font-semibold outline-none' }),
-          h('button', { type: 'submit', className: `px-4 py-2 rounded-xl ${BTN.dark}` }, 'Update')
+        h('div', { className: 'space-y-2' },
+          h('input', { type: 'password', required: true, value: currentPass, onChange: e => { setCurrentPass(e.target.value); setPassErr(''); }, placeholder: 'Current vault passphrase…', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' }),
+          h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-2' },
+            h('input', { type: 'password', required: true, value: newPass, onChange: e => { setNewPass(e.target.value); setPassErr(''); }, placeholder: 'New passphrase (min 12 chars)…', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' }),
+            h('input', { type: 'password', required: true, value: confirmPass, onChange: e => { setConfirmPass(e.target.value); setPassErr(''); }, placeholder: 'Repeat new passphrase…', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' })
+          ),
+          h('button', { type: 'submit', className: `w-full sm:w-auto px-4 py-2 rounded-xl ${BTN.dark}` }, 'Update Passphrase')
         ),
+        passErr && h('div', { className: 'text-[11px] font-bold text-[#B42318]' }, passErr),
         passMsg && h('div', { className: 'text-[11px] font-semibold text-[#116D51]' }, passMsg)
       )
-    )
-  );
-}
-
-function QuickEntryModal({ mode, editSale, editPurchase, masters, enrichedPurchases, itemOptions = [], onClose, onSaveSale, onSavePurchase, onSaveBank, onSaveExpense, onAddParty, showToast }) {
-  const [kind, setKind] = useState(editSale ? 'SELL' : editPurchase ? 'BUY' : (mode || 'SELL'));
-  const [date, setDate] = useState(editSale?.date || editPurchase?.date || todayISO());
-  const [vNo, setVNo] = useState(editSale?.voucherNo || editPurchase?.voucherNo || '');
-  const [billType, setBillType] = useState(editSale?.billType || editPurchase?.billType || (mode === 'RECEIPT' || mode === 'PAYMENT' ? 'ZERO' : 'BILL'));
-  const [party, setParty] = useState(editSale?.customer || editPurchase?.supplier || '');
-  const [item, setItem] = useState(editSale?.item || editPurchase?.item || '');
-  const [lotName, setLotName] = useState(editSale?.lotName || editPurchase?.lotName || '');
-  const [mark, setMark] = useState(editSale?.mark || editPurchase?.mark || '');
-  const [qty, setQty] = useState(editSale ? String(editSale.qty) : editPurchase ? String(editPurchase.totalQty) : '');
-  const [rate, setRate] = useState(editSale ? String(editSale.sRate) : editPurchase ? String(editPurchase.rate) : '');
-  const [matchedPurId, setMatchedPurId] = useState(editSale?.matchedPurchaseId || '');
-  const [purRate, setPurRate] = useState(editSale ? String(editSale.pRate || '') : '');
-  const [brokPct, setBrokPct] = useState(editSale ? String(editSale.brokPct ?? 1) : editPurchase ? String(editPurchase.brokPct ?? 1) : '1');
-  const [majuri, setMajuri] = useState(editSale ? String(editSale.majuri || '') : editPurchase ? String(editPurchase.majuri || '') : '');
-  const [billAmt, setBillAmt] = useState(editSale ? String(nn(editSale.billAmount) > 0 ? editSale.billAmount : (editSale.baseSaleValue ?? r2(nn(editSale.qty) * nn(editSale.sRate)))) : editPurchase ? String(nn(editPurchase.billAmount) > 0 ? editPurchase.billAmount : (editPurchase.baseCost ?? '')) : '');
-  const [amount, setAmount] = useState('');
-  const [bankType, setBankType] = useState(mode === 'PAYMENT' ? 'PAYMENT' : 'RECEIPT');
-  const [partyRole, setPartyRole] = useState(mode === 'PAYMENT' ? 'SUPPLIER' : 'CUSTOMER');
-  const [category, setCategory] = useState('');
-  const zi = useMemo(() => nextModalZ(), []);
-
-  const linkedLotObj = useMemo(() => {
-    if (!matchedPurId) return null;
-    return (enrichedPurchases || []).find(p => p.id === matchedPurId) || null;
-  }, [matchedPurId, enrichedPurchases]);
-
-  const customerOptions = useMemo(() => (masters?.customers || []).map(c => ({ id: c.name, label: c.name, sub: c.mark ? `Mark: ${c.mark}` : '', meta: '' })), [masters]);
-  const supplierOptions = useMemo(() => (masters?.suppliers || []).map(s => ({ id: s.name, label: s.name, sub: s.mark ? `Mark: ${s.mark}` : '', meta: `${s.defaultBrok ?? 1}%` })), [masters]);
-
-  const handlePartyChange = val => {
-    const cleanVal = String(val || '').toUpperCase();
-    setParty(cleanVal);
-    if (!editSale && !editPurchase && !String(mark || '').trim()) {
-      const list = kind === 'BUY' ? (masters?.suppliers || []) : (masters?.customers || []);
-      const found = list.find(x => normKey(x.name) === normKey(cleanVal));
-      if (found?.mark) setMark(found.mark);
-    }
-  };
-
-  const submit = async e => {
-    e.preventDefault();
-    try {
-      if (kind === 'SELL') {
-        const qn = nn(qty), sr = nn(rate), bsv = r2(qn * sr), mj = nn(majuri), sv = r2(bsv + mj);
-        await onSaveSale({
-          id: editSale?.id, date, voucherNo: safeText(vNo, 48), billType,
-          customer: safeText(party, 120).toUpperCase() || 'CASH BUYER',
-          item: safeText(item, 120).toUpperCase() || 'GENERAL COMMODITY',
-          lotName: safeText(lotName, 80), mark: cleanTallyMark(mark),
-          qty: qn, saleRate: sr, baseSaleValue: bsv, saleValue: sv,
-          billAmount: billType === 'CB' ? (nn(billAmt) > 0 ? nn(billAmt) : bsv) : billType === 'ZERO' ? 0 : bsv,
-          majuri: mj, matchedPurchaseId: matchedPurId || '', purchaseRate: nn(purRate),
-          brokeragePct: Number(brokPct) || 0, manualLock: Boolean(matchedPurId || nn(purRate) > 0)
-        });
-      } else if (kind === 'BUY') {
-        const qn = nn(qty), rt = nn(rate), bc = r2(qn * rt), mj = nn(majuri), tc = r2(bc + mj);
-        await onSavePurchase({
-          id: editPurchase?.id, date, voucherNo: safeText(vNo, 48), billType,
-          supplier: safeText(party, 120).toUpperCase() || 'CASH SUPPLIER',
-          item: safeText(item, 120).toUpperCase() || 'GENERAL COMMODITY',
-          lotName: safeText(lotName, 80), mark: cleanTallyMark(mark),
-          totalQty: qn, rate: rt, baseCost: bc, totalCost: tc,
-          billAmount: billType === 'CB' ? nn(billAmt) : billType === 'ZERO' ? 0 : tc,
-          majuri: mj, brokeragePct: Number(brokPct) || 1
-        });
-      } else if (kind === 'EXPENSE') {
-        await onSaveExpense({ date, category: safeText(category || party, 120).toUpperCase() || 'OFFICE EXPENSE', amount: nn(amount) });
-      } else {
-        await onSaveBank({ date, party: safeText(party, 120).toUpperCase(), partyRole, type: bankType, billType, source: 'CASH', amount: nn(amount) });
-      }
-      onClose();
-    } catch (err) {
-      showToast(err?.message || 'Could not save entry', 'error');
-    }
-  };
-
-  return ReactDOM.createPortal(
-    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto', onClick: onClose },
-      h('form', { onClick: e => e.stopPropagation(), onSubmit: submit, className: 'bg-white rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl border border-[#E4E1D8] tp-modal-spring max-h-[92vh] overflow-y-auto' },
-        h('div', { className: 'flex items-center justify-between pb-3 border-b border-[#EFECE6]' },
-          h('div', { className: 'font-extrabold text-sm text-[#141514]' }, editSale ? 'Edit Sale Entry' : editPurchase ? 'Edit Purchase Lot' : 'Quick Ledger Entry'),
-          h('button', { type: 'button', onClick: onClose, className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
-        ),
-        !editSale && !editPurchase && h(JellySegmentedBar, {
-          items: [{ id: 'SELL', label: '+ Sale' }, { id: 'BUY', label: '+ Purchase' }, { id: 'RECEIPT', label: '+ Cash/Bank' }, { id: 'EXPENSE', label: '+ Expense' }],
-          value: kind, onChange: setKind
-        }),
-        h('div', { className: 'grid grid-cols-3 gap-2.5 text-xs' },
-          h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Date'), h('input', { type: 'date', required: true, value: date, onChange: e => setDate(e.target.value), className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-semibold' })),
-          h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Bill / Ref #'), h(UpperInput, { type: 'text', value: vNo, onChange: e => setVNo(e.target.value), placeholder: 'MML/1', className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-semibold' })),
-          h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Mode'), h('select', { value: billType, onChange: e => setBillType(e.target.value), className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold bg-white' }, h('option', { value: 'BILL' }, 'BILL'), h('option', { value: 'CB' }, 'CB'), h('option', { value: 'ZERO' }, 'ZERO')))
-        ),
-        (kind === 'SELL' || kind === 'BUY') && h(React.Fragment, null,
-          h('div', { className: 'text-xs' },
-            h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, kind === 'SELL' ? 'Customer Name' : 'Supplier Name'),
-            h(FuzzySelect, {
-              value: party, onChange: handlePartyChange,
-              options: kind === 'SELL' ? customerOptions : supplierOptions,
-              onCreateNew: nm => onAddParty(kind === 'SELL' ? 'CUSTOMER' : 'SUPPLIER', { name: nm, mark: suggestPartyMark(nm), defaultBrok: 1 }),
-              showAddButton: true, placeholder: kind === 'SELL' ? 'Search or type customer…' : 'Search or type supplier…'
-            })
-          ),
-          kind === 'SELL' && h('div', { className: 'text-xs' },
-            h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Link Purchase Lot (Optional)'),
-            h(SaleLotSearchPicker, {
-              sale: { item, date },
-              allPurchases: enrichedPurchases,
-              selectedLot: linkedLotObj,
-              onClearLot: () => { setMatchedPurId(''); setPurRate(''); },
-              placeholder: 'Type date, supplier, item, or rate to search all purchases…',
-              onSelectLot: lot => {
-                setMatchedPurId(lot.id);
-                setItem(lot.item);
-                setLotName(lot.lotName || '');
-                setPurRate(String(lot.rate));
-                setBrokPct(String(defaultBrokForItem(lot.item, lot.brokPct)));
-              }
-            })
-          ),
-          h('div', { className: 'grid grid-cols-2 gap-2.5 text-xs' },
-            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Commodity / Item'), h(FuzzySelect, { value: item, onChange: v => { setItem(v); if (!editSale && !editPurchase) setBrokPct(String(defaultBrokForItem(v, 1))); }, options: itemOptions, placeholder: 'Search or type item…' })),
-            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Lot / Mark'), h('div', { className: 'flex gap-1.5' }, h(UpperInput, { type: 'text', value: lotName, onChange: e => setLotName(e.target.value), placeholder: 'Lot', className: 'w-1/2 border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-semibold' }), h(UpperInput, { type: 'text', value: mark, onChange: e => setMark(e.target.value), placeholder: 'Mark', className: 'w-1/2 border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-semibold' })))
-          ),
-          h('div', { className: 'grid grid-cols-3 gap-2.5 text-xs' },
-            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Weight (KG)'), h('input', { type: 'number', step: '0.01', required: true, value: qty, onChange: e => setQty(e.target.value), placeholder: '0.00', className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold' })),
-            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, kind === 'SELL' ? 'Sale Rate ₹/kg' : 'Cost Rate ₹/kg'), h('input', { type: 'number', step: '0.01', required: true, value: rate, onChange: e => setRate(e.target.value), placeholder: '0.00', className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold' })),
-            kind === 'SELL'
-              ? h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Pur Rate ₹/kg'), h('input', { type: 'number', step: '0.01', value: purRate, onChange: e => { setPurRate(e.target.value); }, placeholder: 'Auto', className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold' }))
-              : h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Majuri ₹'), h('input', { type: 'number', step: '0.01', value: majuri, onChange: e => setMajuri(e.target.value), placeholder: '0', className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold' }))
-          ),
-          h('div', { className: 'grid grid-cols-3 gap-2.5 text-xs' },
-            kind === 'SELL' && h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Majuri / Hamali ₹'), h('input', { type: 'number', step: '0.01', value: majuri, onChange: e => setMajuri(e.target.value), placeholder: '0', className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold' })),
-            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Dalali %'), h('input', { type: 'number', step: '0.05', value: brokPct, onChange: e => setBrokPct(e.target.value), className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold' })),
-            billType === 'CB' && h('div', null,
-              h('div', { className: 'flex items-center justify-between mb-1' },
-                h('label', { className: 'text-[10px] font-semibold text-[#6E6D68] uppercase' }, 'Bill Portion ₹'),
-                h('button', { type: 'button', onClick: () => setBillAmt(String(r2(nn(qty) * nn(rate)))), className: 'text-[9px] font-bold text-[#116D51] hover:underline' }, `Use Value (${fmtINR(r2(nn(qty) * nn(rate)))})`)
-              ),
-              h('input', { type: 'number', step: '0.01', value: billAmt, onChange: e => setBillAmt(e.target.value), placeholder: 'Sale Value ₹', className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold' })
-            )
-          )
-        ),
-        (kind === 'RECEIPT' || kind === 'PAYMENT') && h('div', { className: 'space-y-3 text-xs' },
-          h('div', { className: 'grid grid-cols-2 gap-2.5' },
-            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Type'), h('select', { value: bankType, onChange: e => setBankType(e.target.value), className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold bg-white' }, h('option', { value: 'RECEIPT' }, 'RECEIPT (In)'), h('option', { value: 'PAYMENT' }, 'PAYMENT (Out)'))),
-            h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Role'), h('select', { value: partyRole, onChange: e => setPartyRole(e.target.value), className: 'w-full border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold bg-white' }, h('option', { value: 'CUSTOMER' }, 'Customer'), h('option', { value: 'SUPPLIER' }, 'Supplier')))
-          ),
-          h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Party Name'), h(FuzzySelect, { value: party, onChange: handlePartyChange, options: partyRole === 'CUSTOMER' ? customerOptions : supplierOptions, showAddButton: true, onCreateNew: nm => onAddParty(partyRole, { name: nm, mark: suggestPartyMark(nm), defaultBrok: 1 }), placeholder: 'Search or type party…' })),
-          h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Amount ₹'), h('input', { type: 'number', step: '0.01', required: true, value: amount, onChange: e => setAmount(e.target.value), placeholder: '0.00', className: 'w-full border border-[#DFDCD3] rounded-xl px-3 py-2 font-bold' }))
-        ),
-        kind === 'EXPENSE' && h('div', { className: 'space-y-3 text-xs' },
-          h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Category / Note'), h(UpperInput, { type: 'text', required: true, value: category, onChange: e => setCategory(e.target.value), placeholder: 'e.g. GODOWN RENT / TEA / TRANSPORT', className: 'w-full border border-[#DFDCD3] rounded-xl px-3 py-2 font-semibold' })),
-          h('div', null, h('label', { className: 'block text-[10px] font-semibold text-[#6E6D68] uppercase mb-1' }, 'Amount ₹'), h('input', { type: 'number', step: '0.01', required: true, value: amount, onChange: e => setAmount(e.target.value), placeholder: '0.00', className: 'w-full border border-[#DFDCD3] rounded-xl px-3 py-2 font-bold' }))
-        ),
-        h('div', { className: 'flex justify-end gap-2 pt-2 border-t border-[#EFECE6]' },
-          h('button', { type: 'button', onClick: onClose, className: `px-4 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Cancel'),
-          h('button', { type: 'submit', className: `px-5 py-2 rounded-xl text-xs ${BTN.primary}` }, 'Save Entry')
-        )
-      )
-    ),
-    document.body
   );
 }
 
