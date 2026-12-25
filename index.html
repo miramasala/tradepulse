@@ -80,6 +80,8 @@ html{scroll-behavior:smooth;font-family:ui-sans-serif,system-ui,-apple-system,Bl
 [data-theme="light"] .tp-auth-field{background:rgba(255,255,255,.78)!important;border-color:rgba(16,38,32,.14)!important}
 [data-theme="light"] .tp-auth-field:focus-within{background:rgba(255,255,255,.94)!important;border-color:#116D51!important}
 [data-theme="light"] .tp-auth-legend{background:#F7FBF9!important;color:#116D51!important}
+[data-theme="light"] .tp-auth-eye{color:#4A4945!important}
+[data-theme="light"] .tp-auth-eye:hover{color:#102620!important;background:rgba(16,38,32,.08)!important}
 .tp-confetti-piece{position:fixed;top:-12px;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:2000005;will-change:transform,opacity;animation:tpConfettiFall var(--cd,1.6s) cubic-bezier(.16,.84,.44,1) forwards}
 .tp-auth-pointer{position:absolute;inset:0;pointer-events:none;background:radial-gradient(500px circle at var(--lx,50%) var(--ly,42%),rgba(0,245,160,.45),rgba(0,217,245,.34) 36%,rgba(255,42,133,.22) 60%,transparent 78%);opacity:var(--lop,0);transition:opacity 650ms ease}
 .tp-auth-field{position:relative;border:1px solid rgba(255,255,255,.16);background:rgba(14,13,21,.78);border-radius:12px;padding:10px 12px 9px;transition:border-color 180ms ease,box-shadow 180ms ease,background 180ms ease}
@@ -1480,499 +1482,51 @@ class AppErrorBoundary extends React.Component {
   }
 }
 
-const modalZIndex = { current: 9900 };
-const nextModalZ = () => (modalZIndex.current += 10);
-
-// ==== MODULE: UX (odometer, confirm, collapse, toast stack) ====
-const OdoDigit = ({ d, i }) => {
-  const [v, setV] = useState(0);
-  useEffect(() => { const f = requestAnimationFrame(() => setV(d)); return () => cancelAnimationFrame(f); }, [d]);
-  return h('span', { className: 'tp-od-d', 'aria-hidden': true }, h('span', { className: 'tp-od-s', style: { transform: `translateY(${-v * 1.15}em)`, transitionDelay: `${Math.min(i, 6) * 40}ms` } }, [...'0123456789'].map(n => h('span', { key: n }, n))));
-};
-const Odometer = ({ value, fmt = fmtINR }) => {
-  const t = String(fmt(Number(value) || 0));
-  return h('span', { 'aria-label': t, className: 'inline-flex items-center', style: { lineHeight: '1.15em', whiteSpace: 'pre' } },
-    [...t].map((c, k) => { const i = t.length - 1 - k; return /\d/.test(c) ? h(OdoDigit, { key: i, d: +c, i }) : h('span', { key: i, 'aria-hidden': true }, c); }));
-};
-
-const TPX = {
-  ask: o => new Promise(res => window.dispatchEvent(new CustomEvent('tp-ask', { detail: { ...o, res } }))),
-  guard: (o, fn) => (...a) => TPX.ask(o).then(ok => ok && fn(...a)),
-  collapse: ids => new Promise(res => {
-    const els = [].concat(ids).flatMap(id => [...document.querySelectorAll(`[data-rid="${String(id).replace(/["\\]/g, '\\$&')}"]`)]);
-    if (!els.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return res();
-    const E = 'cubic-bezier(.22,1,.36,1)', T = `height 320ms ${E},opacity 220ms,padding 320ms ${E},margin 320ms ${E}`;
-    els.forEach(el => {
-      if (el.tagName === 'TR') {
-        const ws = [...el.cells].map(td => { const w = document.createElement('div'); w.append(...td.childNodes); td.append(w); w.style.cssText = `height:${w.offsetHeight}px;overflow:hidden;transition:${T}`; td.style.transition = T; return [td, w]; });
-        void el.offsetHeight;
-        ws.forEach(([td, w]) => { w.style.height = '0px'; w.style.opacity = '0'; td.style.paddingTop = td.style.paddingBottom = '0px'; });
-      } else {
-        el.style.cssText += `;height:${el.offsetHeight}px;overflow:hidden;transition:${T}`;
-        void el.offsetHeight;
-        Object.assign(el.style, { height: '0px', opacity: '0', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px' });
-      }
-    });
-    setTimeout(res, 340);
-  }),
-  del: async (ids, label, run) => {
-    if (!(await TPX.ask({ title: `Delete ${label}?`, msg: 'You can bring it back right after with Undo.', btn: 'Delete' }))) return false;
-    await TPX.collapse(ids);
-    run();
-    return true;
-  }
-};
-
-function ConfirmHost() {
-  const [q, setQ] = useState(null), qr = useRef(null), cf = useRef(null);
-  useEffect(() => {
-    const f = e => { qr.current?.res(false); qr.current = e.detail; setQ(e.detail); };
-    window.addEventListener('tp-ask', f);
-    return () => window.removeEventListener('tp-ask', f);
-  }, []);
-  const done = v => { if (!qr.current) return; qr.current.res(v); qr.current = null; setQ(null); };
-  useEffect(() => {
-    if (!q) return;
-    cf.current?.focus();
-    const k = e => { if (e.key === 'Escape') done(false); };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [q]);
-  if (!q) return null;
-  return h('div', { className: 'tp-confirm-bd fixed inset-0 flex items-end sm:items-center justify-center p-4 bg-black/45', style: { zIndex: 2000000 }, onClick: () => done(false) },
-    h('div', { role: 'alertdialog', 'aria-modal': true, className: 'tp-confirm w-full max-w-sm bg-white rounded-2xl p-5 shadow-2xl border border-[#E4E1D8]', onClick: e => e.stopPropagation() },
-      h('div', { className: 'flex items-center gap-2.5 mb-2' },
-        h('div', { className: 'w-9 h-9 rounded-full bg-[#FEE2E2] text-[#B42318] flex items-center justify-center shrink-0' }, h(Trash2, { className: 'w-4 h-4' })),
-        h('div', { className: 'font-extrabold text-[#141514] text-sm' }, q.title)),
-      h('p', { className: 'text-xs text-[#57554E] mb-4 whitespace-pre-line' }, q.msg),
-      h('div', { className: 'flex gap-2 justify-end' },
-        h('button', { ref: cf, type: 'button', onClick: () => done(false), className: `px-3.5 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Cancel'),
-        h('button', { type: 'button', onClick: () => done(true), className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-[#B42318] hover:bg-[#911C13] text-white' }, q.btn || 'Delete'))));
-}
-
-function ToastStack({ toasts, onClose }) {
-  return h('div', { role: 'status', 'aria-live': 'polite', className: 'fixed top-3 right-3 left-3 sm:left-auto flex flex-col items-end pointer-events-none', style: { zIndex: 2000001, paddingTop: 'env(safe-area-inset-top)' } },
-    toasts.map(t => h('div', { key: t.id, className: `tp-tw${t.leaving ? ' out' : ''}` },
-      h('div', null, h('div', { className: 'p-1.5 flex justify-end' },
-        h('div', { onClick: () => onClose(t.id), className: `tp-toast-in pointer-events-auto cursor-pointer flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg border ${t.type === 'error' ? 'bg-[#B42318] text-white border-[#911C13]' : 'bg-[#102620] text-white border-[#1E5445]'}` },
-          h('span', null, t.msg),
-          t.action && h('button', { type: 'button', onClick: e => { e.stopPropagation(); t.action.onClick(); onClose(t.id); }, className: 'px-2 py-0.5 rounded-md bg-white/20 hover:bg-white/30 font-extrabold uppercase tracking-wide text-[10px]' }, t.action.label)))))));
-}
-
-function ModeBadge({ type }) {
-  const t = String(type || 'BILL').toUpperCase();
-  if (t === 'CB') return h('span', { style: { backgroundColor: '#FB923C', color: '#431407', borderColor: '#EA580C' }, className: 'px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase border tracking-wide' }, 'CB');
-  if (t === 'ZERO') return h('span', { style: { backgroundColor: '#CCFF00', color: '#1A3300', borderColor: '#84CC16' }, className: 'px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase border tracking-wide' }, 'ZERO');
-  return h('span', { className: 'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-[#EBF5F1] text-[#116D51] border border-[#CBE5DB]' }, 'BILL');
-}
-
-function getRowModeProps(mode) {
-  const t = String(mode || 'BILL').toUpperCase();
-  if (t === 'CB') return { style: { backgroundColor: '#FED7AA' }, className: 'hover:brightness-95 transition-all' };
-  if (t === 'ZERO') return { style: { backgroundColor: '#D4FF33' }, className: 'hover:brightness-95 transition-all' };
-  return { style: undefined, className: 'hover:bg-[#FAF9F6]/80' };
-}
-
-function JellySegmentedBar({ items, value, onChange, containerClass = 'flex flex-wrap bg-[#F1EFE9] border border-[#E4E1D8] p-1 rounded-xl gap-1', pillClass = 'rounded-lg shadow-xs', pillStyle = { backgroundColor: '#FFFFFF' }, activeTextClass = 'text-[#141514]', inactiveTextClass = 'text-[#6E6D68] hover:text-[#141514]', btnClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold' }) {
-  const wr = useRef(null), br = useRef({});
-  const [geom, setGeom] = useState({ left: 0, top: 0, width: 0, height: 0, ready: false });
-  const pr = useRef(0), [, force] = useReducer(x => x + 1, 0);
-  const ai = items.find(it => it.id === value) || items[0];
-  useLayoutEffect(() => {
-    const el = br.current[value];
-    if (!wr.current || !el) return;
-    const n = { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight, ready: true };
-    setGeom(p => (p.ready && p.left === n.left && p.top === n.top && p.width === n.width && p.height === n.height ? p : n));
-    pr.current += 1;
-    force();
-  }, [value, items.length]);
-  useEffect(() => {
-    if (!wr.current || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => {
-      const el = br.current[value];
-      if (el) setGeom({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight, ready: true });
-    });
-    ro.observe(wr.current);
-    return () => ro.disconnect();
-  }, [value]);
-  return h('div', { ref: wr, className: `relative ${containerClass}` },
-    geom.ready && h('div', { 'aria-hidden': 'true', style: { transform: `translate(${geom.left}px,${geom.top}px)`, width: `${geom.width}px`, height: `${geom.height}px` }, className: 'tp-jelly-pill absolute top-0 left-0 pointer-events-none z-0' },
-      h('div', { key: pr.current, style: ai?.pillStyle || pillStyle, className: `tp-jelly-inner w-full h-full transition-colors duration-300 ${ai?.pillClass || pillClass}` })
-    ),
-    items.map(it => {
-      const a = it.id === value;
-      return h('button', { key: it.id, ref: el => { br.current[it.id] = el; }, type: 'button', onClick: () => onChange(it.id), className: `relative z-10 transition-colors duration-200 ${btnClass} ${a ? (it.activeTextClass || activeTextClass) : inactiveTextClass}` }, it.label);
-    })
-  );
-}
-
-function FuzzySelect({ value, onChange, onSelectOption, onCreateNew, onCreateError, createLabel = 'Add to Masters', options = [], defaultOptions = null, placeholder = 'Search...', allowFreeText = true, showAddButton = false }) {
-  const [open, setOpen] = useState(false), [hiIdx, setHiIdx] = useState(0), wr = useRef(null);
-  useEffect(() => {
-    const fn = e => { if (wr.current && !wr.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('pointerdown', fn);
-    return () => document.removeEventListener('pointerdown', fn);
-  }, []);
-  const ranked = useMemo(() => {
-    const q = String(value || '').trim();
-    if (!q) {
-      const base = Array.isArray(defaultOptions) && defaultOptions.length > 0 ? defaultOptions : options;
-      return base.slice(0, 12);
+class ModalErrorBoundary extends React.Component {
+  constructor(p) { super(p); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(e, i) { tpDebugStore.push('MODAL_BOUNDARY', e?.message || 'Modal error', i?.componentStack?.slice(0, 180) || ''); }
+  render() {
+    if (this.state.error) {
+      return ReactDOM.createPortal(
+        h('div', { className: 'fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4', onClick: () => this.setState({ error: null }) },
+          h('div', { className: 'bg-white border border-[#FECACA] rounded-2xl p-5 max-w-sm w-full space-y-3 shadow-2xl', onClick: e => e.stopPropagation() },
+            h('div', { className: 'font-extrabold text-sm text-[#B42318]' }, 'Modal interrupted'),
+            h('div', { className: 'text-xs text-[#57554E]' }, this.state.error.message || 'An unexpected error occurred in this dialog.'),
+            h('button', { type: 'button', onClick: () => this.setState({ error: null }), className: `w-full py-2 rounded-xl text-xs ${BTN.primary}` }, 'Dismiss')
+          )
+        ),
+        document.body
+      );
     }
-    return options
-      .map(o => ({ o, sc: Math.max(fuzzyScore(q, o.label), fuzzyScore(q, o.sub || ''), fuzzyScore(q, o.meta || '')) }))
-      .filter(x => x.sc > 0)
-      .sort((a, b) => b.sc - a.sc)
-      .slice(0, 30)
-      .map(x => x.o);
-  }, [value, options, defaultOptions]);
-  const trimmed = safeText(value, 120).toUpperCase();
-  const exact = trimmed && options.some(o => normKey(o.label) === normKey(trimmed));
-  const canC = Boolean(onCreateNew && trimmed && !exact);
-  const trigger = async () => {
-    if (!canC) return;
-    try { await onCreateNew(trimmed); setOpen(false); } catch (e) { if (onCreateError) onCreateError(e); }
-  };
-  return h('div', { ref: wr, className: 'relative flex items-center gap-1.5' },
-    h('div', { className: 'relative flex-1' },
-      h('input', {
-        type: 'text', autoComplete: 'off', value: value || '',
-        onFocus: () => setOpen(true),
-        onChange: e => { setOpen(true); setHiIdx(0); if (onChange) onChange(e.target.value); },
-        onKeyDown: e => {
-          if (!open && (e.key === 'ArrowDown' || e.key === 'Enter')) { setOpen(true); return; }
-          if (e.key === 'ArrowDown') { e.preventDefault(); setHiIdx(i => Math.min(ranked.length - 1, i + 1)); }
-          else if (e.key === 'ArrowUp') { e.preventDefault(); setHiIdx(i => Math.max(0, i - 1)); }
-          else if (e.key === 'Enter' && open && ranked[hiIdx]) {
-            e.preventDefault();
-            const ch = ranked[hiIdx];
-            if (onChange) onChange(allowFreeText ? ch.label : '');
-            if (onSelectOption) onSelectOption(ch);
-            setOpen(false);
-          } else if (e.key === 'Escape') setOpen(false);
-        },
-        onInput: forceUpper,
-        style: { textTransform: 'uppercase' },
-        placeholder,
-        className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-1.5 text-xs font-bold text-[#141514] placeholder:text-[#4A4945] placeholder:font-semibold outline-none uppercase'
-      }),
-      open && (ranked.length > 0 || canC) && h('div', { className: 'absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-[#E4E1D8] rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-[#F2EFE9] text-xs' },
-        ranked.map((opt, idx) => h('button', {
-          key: opt.id || `${opt.label}_${idx}`, type: 'button',
-          onMouseEnter: () => setHiIdx(idx),
-          onMouseDown: e => {
-            e.preventDefault();
-            if (onChange) onChange(allowFreeText ? opt.label : '');
-            if (onSelectOption) onSelectOption(opt);
-            setOpen(false);
-          },
-          className: `w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors ${idx === hiIdx ? 'bg-[#EBF5F1]' : 'hover:bg-[#FAF9F6]'}`
-        },
-          h('div', { className: 'min-w-0' },
-            h('div', { className: 'font-bold text-[#141514] truncate' }, opt.label),
-            opt.sub && h('div', { className: 'text-[10px] text-[#6E6D68] truncate' }, opt.sub)
-          ),
-          opt.meta && h('span', { className: 'text-[10px] font-bold text-[#116D51] shrink-0' }, opt.meta)
-        )),
-        canC && h('button', { type: 'button', onMouseDown: e => { e.preventDefault(); trigger(); }, className: 'w-full text-left px-3 py-2 text-[#116D51] font-bold hover:bg-[#EBF5F1]' }, `+ ${createLabel}: "${trimmed}"`)
-      )
-    ),
-    showAddButton && onCreateNew && h('button', { type: 'button', onClick: () => (trimmed && !exact ? trigger() : setOpen(true)), title: createLabel, className: `px-2.5 py-1.5 rounded-xl text-[11px] shrink-0 ${BTN.ghost}` }, '+ Add')
-  );
-}
-
-const DataTable = React.memo(function ({ columns, rows, emptyText = 'No records found.', rowProps, expandedRowId = null, renderExpandedRow = null, swipe = null, card = null, defaultPageSize = 50 }) {
-  const mob = !useIsDesktop();
-  const [pageSize, setPageSize] = useState(defaultPageSize);
-  const [page, setPage] = useState(1);
-  const [lazyCount, setLazyCount] = useState(defaultPageSize);
-  const [lazyMode, setLazyMode] = useState(true);
-  const sentinelRef = useRef(null);
-  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(rows.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
-  useEffect(() => {
-    setLazyCount(defaultPageSize);
-  }, [rows.length, defaultPageSize]);
-  const hasMoreLazy = lazyMode && pageSize !== 0 && lazyCount < rows.length;
-  useEffect(() => {
-    if (!hasMoreLazy || typeof IntersectionObserver === 'undefined') return;
-    const el = sentinelRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(entries => {
-      if (entries[0]?.isIntersecting) {
-        setLazyCount(c => Math.min(rows.length, c + (pageSize || 50)));
-      }
-    }, { rootMargin: '200px' });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [hasMoreLazy, rows.length, pageSize]);
-  const pagedRows = useMemo(() => {
-    if (pageSize === 0) return rows;
-    if (lazyMode) return rows.slice(0, lazyCount);
-    const start = (safePage - 1) * pageSize;
-    return rows.slice(start, start + pageSize);
-  }, [rows, safePage, pageSize, lazyMode, lazyCount]);
-  const pager = rows.length > 0 && (rows.length > 50 || pageSize !== 50 || !lazyMode) ? h('div', { className: 'flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#FAF9F6] border-t border-[#E4E1D8] text-[11px] text-[#57554E] tabular-nums' },
-    h('div', { className: 'flex flex-wrap items-center gap-2' },
-      h('span', null,
-        pageSize === 0
-          ? `Showing all ${rows.length}`
-          : lazyMode
-            ? `Showing ${Math.min(lazyCount, rows.length)} of ${rows.length} (lazy load)`
-            : `Showing ${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, rows.length)} of ${rows.length}`
-      ),
-      h('select', {
-        'aria-label': 'Rows per page',
-        value: pageSize,
-        onChange: e => { const n = Number(e.target.value); setPageSize(n); setPage(1); if (n > 0) setLazyCount(n); },
-        className: 'bg-white border border-[#DFDCD3] rounded-lg px-2 py-1 text-[11px] font-bold text-[#141514] outline-none'
-      },
-        h('option', { value: 50 }, '50 / batch'),
-        h('option', { value: 100 }, '100 / batch'),
-        h('option', { value: 250 }, '250 / batch'),
-        h('option', { value: 0 }, 'Show All')
-      ),
-      pageSize !== 0 && h('button', {
-        type: 'button',
-        onClick: () => { setLazyMode(m => !m); setPage(1); },
-        className: 'px-2 py-1 rounded-lg bg-white border border-[#DFDCD3] font-bold text-[#116D51] hover:bg-[#EBF5F1]'
-      }, lazyMode ? 'Use Pages' : 'Lazy Load')
-    ),
-    lazyMode && hasMoreLazy && h('div', { ref: sentinelRef, className: 'flex items-center gap-2' },
-      h('button', {
-        type: 'button',
-        onClick: () => setLazyCount(c => Math.min(rows.length, c + (pageSize || 50))),
-        className: 'px-3 py-1 rounded-lg bg-[#116D51] text-white font-bold hover:bg-[#0D5740]'
-      }, `Load ${Math.min(pageSize || 50, rows.length - lazyCount)} More (${rows.length - lazyCount} left)`)
-    ),
-    !lazyMode && totalPages > 1 && h('div', { className: 'flex items-center gap-1.5' },
-      h('button', { type: 'button', disabled: safePage <= 1, onClick: () => setPage(p => Math.max(1, p - 1)), className: 'px-2.5 py-1 rounded-lg bg-white border border-[#DFDCD3] font-bold text-[#141514] disabled:opacity-35 hover:bg-[#EBF5F1]' }, '← Prev'),
-      h('span', { className: 'px-2 font-extrabold text-[#102620]' }, `Page ${safePage} / ${totalPages}`),
-      h('button', { type: 'button', disabled: safePage >= totalPages, onClick: () => setPage(p => Math.min(totalPages, p + 1)), className: 'px-2.5 py-1 rounded-lg bg-white border border-[#DFDCD3] font-bold text-[#141514] disabled:opacity-35 hover:bg-[#EBF5F1]' }, 'Next →')
-    )
-  ) : null;
-  if (swipe && mob && rows.length) {
-    const sel = columns.find(c => c.key === 'sel'), body = columns.filter(c => !['sel', 'act', 'del'].includes(c.key));
-    return h('div', { className: 'border border-[#E4E1D8] rounded-2xl overflow-hidden bg-white tabular-nums' },
-      sel && h('div', { className: 'px-3 py-1.5 bg-[#FAF9F6] border-b border-[#E4E1D8] flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#6E6D68] font-semibold' }, sel.header, 'Select all · swipe ← for actions'),
-      pagedRows.map((row, idx) => {
-        const ex = rowProps ? rowProps(row, idx) : null, rowKey = row.id || idx;
-        const isExp = Boolean(renderExpandedRow && expandedRowId && expandedRowId === rowKey);
-        return h('div', { key: rowKey, 'data-rid': row.id, className: 'border-b border-[#F2EFE9] last:border-b-0' },
-          h(SwipeableRow, { actions: swipe(row), onTap: () => ex?.onClick?.({ target: document.body }) },
-            card ? h('div', { style: ex?.style, className: `p-3 text-[clamp(11px,3.1vw,13px)] ${ex?.className || ''}` }, card(row, sel ? h('span', { onClick: e => e.stopPropagation() }, sel.render(row, idx)) : null, isExp)) : h('div', { style: ex?.style, className: `tp-fluid relative grid grid-cols-2 gap-x-3 gap-y-2 p-3 ${sel ? 'pr-9' : ''} text-[clamp(11px,3.1vw,13px)] ${ex?.className || ''}` },
-              sel && h('span', { className: 'absolute right-2.5 top-3', onClick: e => e.stopPropagation() }, sel.render(row, idx)),
-              body.map(c => h('div', { key: c.key, className: `min-w-0 [overflow-wrap:anywhere] ${c.align === 'right' ? 'text-right' : ''}` },
-                typeof c.header === 'string' && c.header && h('div', { className: 'text-[9px] uppercase tracking-wider text-[#8A8880] font-semibold mb-0.5' }, c.header),
-                c.render(row, idx))))),
-          isExp && h('div', { className: 'tp-accordion-morph p-3 bg-[#FAF9F6] border-t border-[#EFECE6]' }, renderExpandedRow(row, idx)));
-      }),
-      pager);
+    return this.props.children;
   }
-  return h('div', { className: 'tp-table-scroll border border-[#E4E1D8] rounded-2xl overflow-hidden' },
-    h('div', { className: 'overflow-x-auto max-h-[72vh] overflow-y-auto' },
-      h('table', { className: 'w-full text-left text-xs' },
-        h('thead', { className: 'sticky top-0 z-10 bg-[#FAF9F6]/95 backdrop-blur-xs border-b border-[#E4E1D8] text-[#6E6D68] uppercase text-[10px] tracking-wider' },
-          h('tr', null, columns.map(col => h('th', { key: col.key, className: `py-2.5 px-3 font-semibold ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''} ${col.thClass || ''}` }, col.header)))
-        ),
-        h('tbody', { className: 'divide-y divide-[#F2EFE9] tabular-nums tracking-tight' },
-          pagedRows.length === 0
-            ? h('tr', null, h('td', { colSpan: columns.length, className: 'p-10 text-center' },
-                h('div', { className: 'inline-flex flex-col items-center gap-2' },
-                  h('div', { className: 'w-10 h-10 rounded-2xl bg-[#EBF5F1] text-[#116D51] flex items-center justify-center' }, h(FileSpreadsheet, { className: 'w-5 h-5' })),
-                  h('div', { className: 'text-xs font-bold text-[#141514]' }, emptyText),
-                  h('div', { className: 'text-[11px] text-[#8A8880]' }, 'Try adjusting your filter or add a new entry.')
-                )
-              ))
-            : pagedRows.map((row, idx) => {
-                const ex = rowProps ? rowProps(row, idx) : null;
-                const rowKey = row.id || idx;
-                const isExp = Boolean(renderExpandedRow && expandedRowId && expandedRowId === rowKey);
-                const baseHover = ex?.style?.backgroundColor ? '' : 'hover:bg-[#FAF9F6]/80';
-                return h(React.Fragment, { key: rowKey },
-                  h('tr', { ...ex, 'data-rid': row.id, className: `${baseHover} ${ex?.className || ''}` },
-                    columns.map(col => h('td', { key: col.key, className: `py-2.5 px-3 ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''} ${col.tdClass || ''}` }, col.render(row, idx)))
-                  ),
-                  isExp && h('tr', { className: 'bg-[#FAF9F6]' },
-                    h('td', { colSpan: columns.length, className: 'p-3.5 border-t border-[#EFECE6]' },
-                      h('div', { className: 'tp-accordion-morph' }, renderExpandedRow(row, idx))
-                    )
-                  )
-                );
-              })
-        )
-      )
-    ),
-    pager
-  );
-});
-
-function useBulkSelect() {
-  const [s, setS] = useState(() => new Set());
-  const toggle = useCallback(id => setS(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; }), []);
-  const toggleAll = useCallback(ids => setS(p => { const u = new Set(ids); return p.size === u.size && u.size > 0 ? new Set() : u; }), []);
-  const clear = useCallback(() => setS(new Set()), []);
-  return { selected: s, count: s.size, toggle, toggleAll, clear };
 }
 
-function BulkActionBar({ count, onDelete, onBrokerage, onReassign, onBillType, onClear }) {
-  if (!count) return null;
-  return h('div', { className: 'tp-bulk-bar fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#102620] text-white px-4 py-2.5 rounded-2xl shadow-xl border border-white/15 flex flex-wrap items-center gap-2 text-xs' },
-    h('span', { className: 'font-extrabold text-[#6EE7B7] pr-1' }, `${count} selected`),
-    onReassign && h('button', { type: 'button', onClick: onReassign, className: 'px-2.5 py-1 rounded-lg bg-[#116D51] hover:bg-[#0D5740] font-semibold' }, 'Auto-Map'),
-    onBrokerage && h('select', { defaultValue: '', onChange: e => { if (e.target.value !== '') { onBrokerage(Number(e.target.value)); e.target.value = ''; } }, className: 'bg-white/10 border border-white/15 rounded-lg px-2 py-1 font-semibold outline-none' },
-      h('option', { value: '', className: 'text-black' }, 'Set Dalali %'),
-      TP_CONFIG.BROK_OPTS.map(b => h('option', { key: b, value: b, className: 'text-black' }, `${b}%`))
-    ),
-    onBillType && h('select', { defaultValue: '', onChange: e => { if (e.target.value) { onBillType(e.target.value); e.target.value = ''; } }, className: 'bg-white/10 border border-white/15 rounded-lg px-2 py-1 font-semibold outline-none' },
-      h('option', { value: '', className: 'text-black' }, 'Set Mode'),
-      h('option', { value: 'BILL', className: 'text-black' }, 'BILL'),
-      h('option', { value: 'CB', className: 'text-black' }, 'CB'),
-      h('option', { value: 'ZERO', className: 'text-black' }, 'ZERO')
-    ),
-    onDelete && h('button', { type: 'button', onClick: onDelete, className: 'px-2.5 py-1 rounded-lg bg-[#B42318] hover:bg-[#911C13] font-semibold' }, 'Delete'),
-    h('button', { type: 'button', onClick: onClear, className: 'p-1 text-white/70 hover:text-white' }, h(X, { className: 'w-3.5 h-3.5' }))
-  );
-}
-
-function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo }) {
-  return h('div', { className: 'flex items-center bg-white border border-[#E4E1D8] rounded-xl p-0.5 text-xs' },
-    h('button', { type: 'button', disabled: !canUndo, onClick: onUndo, title: 'Undo (Alt+Z)', className: 'px-2 py-1 rounded-lg font-semibold text-[#4A4945] hover:bg-[#F7F6F2] disabled:opacity-30' }, 'Undo'),
-    h('button', { type: 'button', disabled: !canRedo, onClick: onRedo, title: 'Redo (Alt+Shift+Z)', className: 'px-2 py-1 rounded-lg font-semibold text-[#4A4945] hover:bg-[#F7F6F2] disabled:opacity-30' }, 'Redo')
-  );
-}
-
-let tpOpenRow = null;
-const swAct = (key, label, Icon, bg, onClick) => ({ key, label, icon: h(Icon, { className: 'w-4 h-4' }), style: { background: bg }, onClick });
-function SwipeableRow({ actions = [], onTap, children }) {
-  const [ox, setOx] = useState(0), [drag, setDrag] = useState(false), g = useRef({}), mr = actions.length * 64;
-  const close = useCallback(() => setOx(0), []);
-  useEffect(() => () => { if (tpOpenRow === close) tpOpenRow = null; }, [close]);
-  return h('div', { className: 'relative overflow-hidden' },
-    actions.length > 0 && h('div', { className: 'absolute inset-y-0 right-0 flex items-stretch z-0', style: { visibility: ox === 0 && !drag ? 'hidden' : 'visible', transition: `visibility 0s linear ${ox === 0 && !drag ? '240ms' : '0s'}` } },
-      actions.map(a => h('button', { key: a.key, type: 'button', style: a.style, onClick: e => { e.stopPropagation(); setOx(0); a.onClick(); }, className: 'w-16 flex flex-col items-center justify-center gap-0.5 text-white text-[10px] font-bold' }, a.icon, h('span', null, a.label)))
-    ),
-    h('div', {
-      style: { transform: `translateX(${ox}px)`, transition: drag ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' },
-      className: 'tp-swipe relative z-10 bg-white',
-      onTouchStart: e => { g.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, o: ox, lock: null }; },
-      onTouchMove: e => {
-        const k = g.current, dx = e.touches[0].clientX - k.x, dy = e.touches[0].clientY - k.y;
-        if (!k.lock && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) { k.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (k.lock === 'x') { setDrag(true); if (tpOpenRow && tpOpenRow !== close) tpOpenRow(); } }
-        if (k.lock === 'x') setOx(Math.min(0, Math.max(-mr, k.o + dx)));
-      },
-      onTouchEnd: () => {
-        if (g.current.lock !== 'x') return;
-        setDrag(false);
-        const open = ox < -mr * 0.4;
-        setOx(open ? -mr : 0); tpOpenRow = open ? close : null;
-        g.current.swiped = true; setTimeout(() => { g.current.swiped = false; }, 60);
-      },
-      onClick: () => { if (g.current.swiped) return; if (ox < -10) { setOx(0); return; } if (onTap) onTap(); }
-    }, children)
-  );
-}
-
-function printDomNode(fn) {
-  const st = document.getElementById('tp-print-stage');
-  if (!st) return;
-  while (st.firstChild) st.removeChild(st.firstChild);
-  const c = fn();
-  if (c) st.appendChild(c);
-  document.body.classList.add('tp-printing');
-  const cl = () => {
-    document.body.classList.remove('tp-printing');
-    while (st.firstChild) st.removeChild(st.firstChild);
-    window.removeEventListener('afterprint', cl);
-  };
-  window.addEventListener('afterprint', cl);
-  requestAnimationFrame(() => {
-    try { window.print(); } catch (_) {}
-    setTimeout(cl, 1800);
-  });
-}
-
-// ==== MODULE: MODALS (DUPLICATE PROMPT, STATEMENT, KASAR, QUICK ENTRY, RETAIL_SALES_RECEIPT) ====
-function DuplicatePromptModal({ summary, onResolve, onClose }) {
-  const [mode, setMode] = useState('SKIP');
-  const zi = useMemo(() => nextModalZ(), []);
-
-  const totalDup = (summary.sales?.duplicates.length || 0)
-    + (summary.purchases?.duplicates.length || 0)
-    + (summary.bankEntries?.duplicates.length || 0)
-    + (summary.expenses?.duplicates.length || 0);
-  const totalNew = (summary.sales?.unique.length || 0)
-    + (summary.purchases?.unique.length || 0)
-    + (summary.bankEntries?.unique.length || 0)
-    + (summary.expenses?.unique.length || 0);
-
-  const handleResolve = () => {
-    onResolve({
-      mode,
-      sales: summary.sales?.unique || [],
-      purchases: summary.purchases?.unique || [],
-      bankEntries: summary.bankEntries?.unique || [],
-      expenses: summary.expenses?.unique || [],
-      keptDups: mode === 'KEEP_BOTH' ? [
-        ...(summary.sales?.duplicates.map(d => ({ ...d.incoming, _dupType: 'SALE' })) || []),
-        ...(summary.purchases?.duplicates.map(d => ({ ...d.incoming, _dupType: 'PURCHASE' })) || []),
-        ...(summary.bankEntries?.duplicates.map(d => ({ ...d.incoming, _dupType: 'BANK' })) || []),
-        ...(summary.expenses?.duplicates.map(d => ({ ...d.incoming, _dupType: 'EXPENSE' })) || [])
-      ] : []
-    });
-  };
-
-  const renderSection = (title, list, type, color) => {
-    if (!list || list.duplicates.length === 0) return null;
-    return h('div', { className: 'space-y-1.5' },
-      h('div', { className: `text-[11px] font-bold uppercase tracking-wider ${color}` }, `${title} • ${list.duplicates.length} duplicate(s)`),
-      h('div', { className: 'max-h-32 overflow-y-auto divide-y divide-[#F2EFE9] border border-[#E4E1D8] rounded-xl bg-[#FAF9F6]' },
-        list.duplicates.slice(0, 20).map((d, i) => h('div', { key: i, className: 'px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-2' },
-          h('div', { className: 'min-w-0 flex-1' },
-            h('div', { className: 'font-semibold text-[#141514] truncate' }, TP_Dedup.describe(d.incoming, type)),
-            h('div', { className: 'text-[10px] text-[#6E6D68] truncate' }, `↔ matches: ${TP_Dedup.describe(d.existing, type)}`)
-          )
-        ))
-      )
-    );
-  };
-
+function KeyboardShortcutsModal({ open, onClose }) {
+  if (!open) return null;
+  const shortcuts = [
+    { keys: 'Ctrl + K', action: 'Open quick search & command palette' },
+    { keys: 'Alt + N', action: 'New Sale entry' },
+    { keys: 'Alt + Z', action: 'Undo last change' },
+    { keys: 'Alt + Shift + Z', action: 'Redo change' },
+    { keys: '?', action: 'Toggle this shortcuts guide' },
+    { keys: 'Ctrl + Shift + X', action: 'Silent panic wipe (local)' }
+  ];
   return ReactDOM.createPortal(
-    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/60 flex items-center justify-center p-4', onClick: onClose },
-      h('div', { onClick: e => e.stopPropagation(), className: 'bg-white rounded-2xl w-full max-w-xl p-5 space-y-4 shadow-2xl border border-[#E4E1D8] tp-modal-spring max-h-[85vh] overflow-y-auto' },
-        h('div', { className: 'flex items-center justify-between pb-3 border-b border-[#EFECE6]' },
-          h('div', null,
-            h('div', { className: 'font-extrabold text-base text-[#141514]' }, 'Duplicates Detected'),
-            h('div', { className: 'text-xs text-[#6E6D68]' }, `${totalDup} duplicate(s) found • ${totalNew} new unique entr${totalNew === 1 ? 'y' : 'ies'} ready to import`)
-          ),
-          h('button', { type: 'button', onClick: onClose, className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
+    h('div', { className: 'fixed inset-0 z-[9998] bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4', onClick: onClose },
+      h('div', { className: 'tp-modal-3d bg-white border border-[#E4E1D8] rounded-2xl p-5 max-w-md w-full space-y-3 shadow-2xl', onClick: e => e.stopPropagation() },
+        h('div', { className: 'flex items-center justify-between pb-2 border-b border-[#EFECE6]' },
+          h('span', { className: 'font-extrabold text-sm text-[#141514]' }, 'Keyboard Shortcuts'),
+          h('button', { type: 'button', onClick: onClose, 'aria-label': 'Close shortcuts', className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
         ),
-        h('div', { className: 'space-y-3' },
-          renderSection('Sales', summary.sales, 'SALE', 'text-[#116D51]'),
-          renderSection('Purchases', summary.purchases, 'PURCHASE', 'text-[#1D4ED8]'),
-          renderSection('Receipts/Payments', summary.bankEntries, 'BANK', 'text-[#92400E]'),
-          renderSection('Expenses', summary.expenses, 'EXPENSE', 'text-[#B42318]')
+        h('div', { className: 'divide-y divide-[#F2EFE9] text-xs' },
+          shortcuts.map(s => h('div', { key: s.keys, className: 'py-2 flex items-center justify-between gap-3' },
+            h('span', { className: 'text-[#4A4945] font-medium' }, s.action),
+            h('kbd', { className: 'px-2 py-0.5 rounded-lg bg-[#F4F2EC] border border-[#DFDCD3] font-mono text-[10px] font-bold text-[#141514] shrink-0' }, s.keys)
+          ))
         ),
-        h(JellySegmentedBar, {
-          items: [
-            { id: 'SKIP', label: 'Skip Duplicates (Recommended)' },
-            { id: 'KEEP_BOTH', label: 'Keep Both (Risky)' }
-          ],
-          value: mode, onChange: setMode,
-          btnClass: 'px-3 py-2 rounded-lg text-xs font-bold'
-        }),
-        mode === 'KEEP_BOTH' && h('div', { className: 'p-3 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-xs text-[#78350F] font-semibold' },
-          'Keeping duplicates will inflate your turnover, outstanding, and profit figures. Only use this if the entries are genuinely distinct.'
-        ),
-        h('div', { className: 'flex justify-end gap-2 pt-2 border-t border-[#EFECE6]' },
-          h('button', { type: 'button', onClick: onClose, className: `px-4 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Cancel Import'),
-          h('button', { type: 'button', onClick: handleResolve, className: `px-4 py-2 rounded-xl text-xs ${BTN.primary}` },
-            mode === 'SKIP' ? `Import ${totalNew} Unique Only` : `Import All ${totalNew + totalDup}`
-          )
-        )
+        h('button', { type: 'button', onClick: onClose, className: `w-full py-2 rounded-xl text-xs ${BTN.primary}` }, 'Got it')
       )
     ),
     document.body
@@ -2766,6 +2320,30 @@ function AutoDebuggerModal({ open, onClose, diagnostics, onAutoHeal }) {
 
 // ==== MODULE: MOBILE FLUID HELPERS & INSIGHTS ====
 const fmtCompact = v => { const a = Math.abs(v); return a >= 1e7 ? `₹${r2(v / 1e7)} Cr` : a >= 1e5 ? `₹${r2(v / 1e5)} L` : fmtINR(v); };
+
+function Odometer({ value = 0, fmt = fmtINR, duration = 650 }) {
+  const numVal = Number(value) || 0;
+  const [display, setDisplay] = useState(numVal);
+  const prevRef = useRef(numVal);
+  useEffect(() => {
+    const start = prevRef.current;
+    const end = numVal;
+    prevRef.current = end;
+    if (start === end) { setDisplay(end); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(start + (end - start) * eased);
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else setDisplay(end);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [numVal, duration]);
+  return h('span', { className: 'tabular-nums' }, fmt(display));
+}
 
 function Fit({ max = 16, min = 9, className = '', children }) {
   const r = useRef(null);
@@ -4363,310 +3941,407 @@ function TallyOutstandingView({ data, onImportFiles, importHistory = [], onRollb
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [sheetUrl, setSheetUrl] = useState(() => { try { return localStorage.getItem('tp_gs_pay_url') || ''; } catch (_) { return ''; } });
-  const [osRole, setOsRole] = useState('RECEIVABLE');
-  const [manualParty, setManualParty] = useState('');
-  const [manualAmt, setManualAmt] = useState('');
-  const [partyFilter, setPartyFilter] = useState('');
-  const [editingParty, setEditingParty] = useState('');
-  const [editingAmt, setEditingAmt] = useState('');
-  const fr = useRef(null);
+  const fileRef = useRef(null);
 
-  const handleFiles = async fileList => {
-    const arr = Array.from(fileList || []);
-    if (!arr.length) return;
-    setBusy(true); setStatusMsg('');
+  const handleFiles = async e => {
+    const arr = Array.from(e.target.files || []);
+    if (!arr.length || !onImportFiles) return;
+    setBusy(true);
+    setStatusMsg('Reading files…');
     try {
-      const sum = await onImportFiles(arr, autoMatch, (idx, tot, nm) => setStatusMsg(`Reading ${idx}/${tot}: ${nm}…`));
-      if (sum) setStatusMsg(sum);
+      const msg = await onImportFiles(arr, autoMatch, (i, n, nm) => setStatusMsg(`Parsing ${i}/${n}: ${nm}`));
+      setStatusMsg(msg || 'Import complete.');
     } catch (err) {
+      setStatusMsg(err?.message || 'Import failed');
       if (showToast) showToast(err?.message || 'Import failed', 'error');
     } finally {
       setBusy(false);
-      if (fr.current) fr.current.value = '';
+      if (fileRef.current) fileRef.current.value = '';
     }
   };
 
-  const fetchSheet = async () => {
+  const handleSheetImport = async () => {
     const csvUrl = googleSheetUrlToCsvUrl(sheetUrl);
-    if (!csvUrl) { if (showToast) showToast('Paste a valid public Google Sheet link.', 'error'); return; }
+    if (!csvUrl) {
+      if (showToast) showToast('Enter a valid Google Sheets URL.', 'error');
+      return;
+    }
     try { localStorage.setItem('tp_gs_pay_url', sheetUrl); } catch (_) {}
     setBusy(true);
+    setStatusMsg('Fetching Google Sheet…');
     try {
       const res = await fetch(csvUrl);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const txt = await res.text();
-      const f = new File([txt], 'google_sheet.csv', { type: 'text/csv' });
-      const sum = await onImportFiles([f], autoMatch);
-      if (sum) setStatusMsg(sum);
+      const file = new File([txt], 'google_sheet.csv', { type: 'text/csv' });
+      const msg = await onImportFiles([file], autoMatch);
+      setStatusMsg(msg || 'Sheet imported.');
     } catch (err) {
-      if (showToast) showToast(err?.message || 'Sheet fetch failed', 'error');
+      setStatusMsg(err?.message || 'Failed to fetch Google Sheet');
+      if (showToast) showToast(err?.message || 'Failed to fetch Google Sheet', 'error');
     } finally {
       setBusy(false);
     }
   };
 
-  const partyOptions = useMemo(() => {
-    const map = new Map();
-    (data.masters?.customers || []).forEach(c => map.set(normKey(c.name), { id: c.name, label: c.name, sub: 'Customer', meta: c.mark || '' }));
-    (data.masters?.suppliers || []).forEach(s => map.set(normKey(s.name), { id: s.name, label: s.name, sub: 'Supplier', meta: s.mark || '' }));
-    (data.allEnrichedSales || []).forEach(s => { if (s.customer && !map.has(normKey(s.customer))) map.set(normKey(s.customer), { id: s.customer, label: s.customer, sub: 'Customer', meta: '' }); });
-    (data.allEnrichedPurchases || []).forEach(p => { if (p.supplier && !map.has(normKey(p.supplier))) map.set(normKey(p.supplier), { id: p.supplier, label: p.supplier, sub: 'Supplier', meta: '' }); });
-    (data.outstanding || []).forEach(o => { if (o.party && !map.has(normKey(o.party))) map.set(normKey(o.party), { id: o.party, label: o.party, sub: o.kind, meta: '' }); });
-    return [...map.values()];
-  }, [data.masters, data.allEnrichedSales, data.allEnrichedPurchases, data.outstanding]);
-
-  const bifurcationRows = useMemo(() => {
-    const billMap = new Map(), cbMap = new Map(), knownParties = new Map();
-    const isRec = osRole === 'RECEIVABLE';
-    if (isRec) {
-      (data.masters?.customers || []).forEach(c => { const k = normKey(c.name); if (k) knownParties.set(k, c.name); });
-      (data.allEnrichedSales || []).forEach(s => {
-        const k = normKey(s.customer);
-        if (!k) return;
-        knownParties.set(k, s.customer);
-        if (s.effType === 'CB' || s.effType === 'ZERO') cbMap.set(k, { party: s.customer, cbOs: r2((cbMap.get(k)?.cbOs || 0) + s.cashComponent) });
-      });
-      (data.allBankEntries || []).forEach(b => {
-        if (b.partyRole === 'CUSTOMER' && b.party) {
-          const k = normKey(b.party); knownParties.set(k, b.party);
-          if ((b.billType || 'ZERO') === 'ZERO') cbMap.set(k, { party: b.party, cbOs: r2((cbMap.get(k)?.cbOs || 0) + (b.type === 'PAYMENT' ? num(b.amount) : -num(b.amount))) });
-        }
-      });
-    } else {
-      (data.masters?.suppliers || []).forEach(s => { const k = normKey(s.name); if (k) knownParties.set(k, s.name); });
-      const countedPurIds = new Set();
-      (data.allEnrichedPurchases || []).forEach(p => {
-        const k = normKey(p.supplier);
-        if (!k) return;
-        knownParties.set(k, p.supplier);
-        if (p.effType === 'CB' || p.effType === 'ZERO') {
-          countedPurIds.add(p.id);
-          cbMap.set(k, { party: p.supplier, cbOs: r2((cbMap.get(k)?.cbOs || 0) + p.cashComponent) });
-        }
-      });
-      (data.allEnrichedSales || []).forEach(s => {
-        if ((s.effType === 'CB' || s.effType === 'ZERO') && s.matchedPurchaseId && !countedPurIds.has(s.matchedPurchaseId) && s.cashComponent > 0) {
-          const pur = (data.allEnrichedPurchases || []).find(p => p.id === s.matchedPurchaseId);
-          if (pur?.supplier) {
-            const k = normKey(pur.supplier); knownParties.set(k, pur.supplier);
-            cbMap.set(k, { party: pur.supplier, cbOs: r2((cbMap.get(k)?.cbOs || 0) + s.cashComponent) });
-          }
-        }
-      });
-      (data.allBankEntries || []).forEach(b => {
-        if (b.partyRole === 'SUPPLIER' && b.party) {
-          const k = normKey(b.party); knownParties.set(k, b.party);
-          if ((b.billType || 'ZERO') === 'ZERO') cbMap.set(k, { party: b.party, cbOs: r2((cbMap.get(k)?.cbOs || 0) + (b.type === 'RECEIPT' ? num(b.amount) : -num(b.amount))) });
-        }
-      });
-    }
-    (data.outstanding || []).forEach(o => {
-      const k = normKey(o.party);
-      if (!k) return;
-      if (isRec ? o.kind === 'PAYABLE' : o.kind !== 'PAYABLE') return;
-      knownParties.set(k, o.party);
-      const cur = billMap.get(k) || { party: o.party, billOs: 0, source: o.source || 'TALLY' };
-      cur.billOs = r2(cur.billOs + nn(o.pendingAmount));
-      if (o.source === 'MANUAL') cur.source = 'MANUAL';
-      billMap.set(k, cur);
-    });
-    const fq = normKey(partyFilter);
-    const list = [];
-    knownParties.forEach((rawName, k) => {
-      const b = billMap.get(k), c = cbMap.get(k);
-      const partyName = b?.party || c?.party || rawName;
-      if (fq && !normKey(partyName).includes(fq)) return;
-      const billOs = r2(b?.billOs || 0), cbOs = r2(c?.cbOs || 0), totalOs = r2(billOs + cbOs);
-      const src = b?.source || (Math.abs(cbOs) > 0.01 ? 'CB ONLY' : 'AWAITING O/S');
-      list.push({ id: k, party: partyName, billOs, cbOs, totalOs, source: src });
-    });
-    return list.sort((a, b) => {
-      const aHas = Math.abs(a.totalOs) > 0.01 ? 1 : 0, bHas = Math.abs(b.totalOs) > 0.01 ? 1 : 0;
-      if (aHas !== bHas) return bHas - aHas;
-      if (aHas && bHas && Math.abs(b.totalOs - a.totalOs) > 0.01) return b.totalOs - a.totalOs;
-      return a.party.localeCompare(b.party);
-    });
-  }, [data.masters, data.outstanding, data.allEnrichedSales, data.allEnrichedPurchases, data.allBankEntries, osRole, partyFilter]);
-
-  const summaryTotals = useMemo(() => {
-    let billTotal = 0, cbTotal = 0, realTotal = 0;
-    bifurcationRows.forEach(r => { billTotal = r2(billTotal + r.billOs); cbTotal = r2(cbTotal + r.cbOs); realTotal = r2(realTotal + r.totalOs); });
-    return { billTotal, cbTotal, realTotal };
-  }, [bifurcationRows]);
-
-  const handleManualSubmit = e => {
-    e.preventDefault();
-    const cleanParty = safeText(manualParty, 120).toUpperCase();
-    if (!cleanParty) { if (showToast) showToast('Enter or choose a party name.', 'error'); return; }
-    const amt = r2(num(manualAmt));
-    if (onSetManualOs) onSetManualOs(cleanParty, osRole, amt);
-    setManualParty(''); setManualAmt('');
-    if (showToast) showToast(`Set ${cleanParty} Bill O/S to ${fmtINR(amt)}`);
-  };
-
-  const commitInlineEdit = useCallback(row => {
-    const amt = r2(num(editingAmt));
-    if (onSetManualOs) onSetManualOs(row.party, osRole, amt);
-    setEditingParty(''); setEditingAmt('');
-    if (showToast) showToast(`Updated ${row.party} Bill O/S to ${fmtINR(amt)}`);
-  }, [editingAmt, onSetManualOs, osRole, showToast]);
-
-  const bifCols = useMemo(() => [
-    { key: 'party', header: 'Party Name', render: r => h('div', null, h('div', { className: 'font-bold text-[#141514]' }, r.party), h('span', { className: `text-[9px] font-bold px-1.5 py-0.2 rounded ${r.source === 'MANUAL' ? 'bg-[#FEF3C7] text-[#92400E]' : r.source === 'AWAITING O/S' ? 'bg-[#EBF5F1] text-[#116D51]' : 'bg-[#F1EFE9] text-[#6E6D68]'}` }, r.source)) },
-    {
-      key: 'billOs', header: 'Bill O/S (Click to Enter)', align: 'right',
-      render: r => normKey(editingParty) === r.id
-        ? h('div', { className: 'inline-flex items-center gap-1 justify-end' },
-            h('input', { type: 'number', step: '0.01', autoFocus: true, value: editingAmt, onChange: e => setEditingAmt(e.target.value), onKeyDown: e => { if (e.key === 'Enter') commitInlineEdit(r); if (e.key === 'Escape') setEditingParty(''); }, className: 'w-28 bg-white border border-[#116D51] rounded-lg px-2 py-1 text-right text-xs font-bold outline-none' }),
-            h('button', { type: 'button', onClick: () => commitInlineEdit(r), className: `px-2 py-1 rounded-lg text-[10px] ${BTN.primary}` }, 'Save'),
-            h('button', { type: 'button', onClick: () => setEditingParty(''), className: 'px-1.5 py-1 text-[10px] text-[#6E6D68]' }, '✕')
-          )
-        : h('button', { type: 'button', onClick: () => { setEditingParty(r.party); setEditingAmt(r.billOs ? String(r.billOs) : ''); }, title: 'Click to enter or edit Tally Bill O/S', className: `font-bold hover:text-[#116D51] underline decoration-dotted underline-offset-2 ${r.billOs === 0 ? 'text-[#8A8880]' : 'text-[#141514]'}` }, fmtINR(r.billOs))
-    },
-    { key: 'cbOs', header: 'CB Cash O/S', align: 'right', render: r => h('span', { className: 'font-bold text-[#92400E]' }, fmtINR(r.cbOs)) },
-    { key: 'totalOs', header: 'Total Real O/S', align: 'right', render: r => h('span', { className: 'font-extrabold text-[#102620]' }, fmtINR(r.totalOs)) },
-    { key: 'act', header: '', align: 'right', render: r => h('button', { type: 'button', onClick: () => { setEditingParty(r.party); setEditingAmt(r.billOs ? String(r.billOs) : ''); }, className: `px-2 py-1 rounded-lg text-[10px] ${BTN.ghost}` }, r.billOs === 0 ? '+ Add O/S' : 'Edit O/S') }
-  ], [editingParty, editingAmt, commitInlineEdit]);
+  const osCols = useMemo(() => [
+    { key: 'date', header: 'Date', render: o => h('span', { className: 'text-[#6E6D68]' }, fmtDate(o.date)) },
+    { key: 'party', header: 'Party', render: o => h('span', { className: 'font-bold text-[#141514]' }, o.party) },
+    { key: 'billNo', header: 'Bill #', render: o => h('span', null, o.billNo || '—') },
+    { key: 'kind', header: 'Type', render: o => h('span', { className: `text-[10px] font-bold px-2 py-0.5 rounded ${o.kind === 'PAYABLE' ? 'bg-[#FEE2E2] text-[#B42318]' : 'bg-[#EBF5F1] text-[#116D51]'}` }, o.kind || 'RECEIVABLE') },
+    { key: 'amt', header: 'Pending', align: 'right', render: o => h('span', { className: 'font-extrabold' }, fmtINR(o.pendingAmount)) }
+  ], []);
 
   return h('div', { className: 'space-y-4 tp-page-in' },
-    h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums' },
-      h('div', { className: 'tp-card border rounded-2xl p-4' }, h('div', { className: 'text-[10px] font-bold text-[#6E6D68] uppercase' }, osRole === 'RECEIVABLE' ? 'Total Bill Receivable' : 'Total Bill Payable'), h('div', { className: 'text-xl font-extrabold text-[#141514] mt-0.5' }, fmtINR(summaryTotals.billTotal))),
-      h('div', { className: 'tp-card border rounded-2xl p-4' }, h('div', { className: 'text-[10px] font-bold text-[#92400E] uppercase' }, 'Total CB Cash O/S'), h('div', { className: 'text-xl font-extrabold text-[#92400E] mt-0.5' }, fmtINR(summaryTotals.cbTotal))),
-      h('div', { className: 'tp-card border rounded-2xl p-4' }, h('div', { className: 'text-[10px] font-bold text-[#116D51] uppercase' }, 'Total Real O/S (Bill + CB)'), h('div', { className: 'text-xl font-extrabold text-[#116D51] mt-0.5' }, fmtINR(summaryTotals.realTotal)))
-    ),
-    h('form', { onSubmit: handleManualSubmit, className: 'tp-card border border-[#E4E1D8] rounded-2xl p-4 sm:p-5 space-y-3 text-xs' },
+    h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-4' },
       h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
-        h('div', null, h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Manual Party Bill O/S Override'), h('div', { className: 'text-[11px] text-[#6E6D68]' }, 'All imported parties are auto-populated below — click any row\'s Bill O/S or enter here.')),
-        h(JellySegmentedBar, { items: [{ id: 'RECEIVABLE', label: 'Customers (Receivable)' }, { id: 'PAYABLE', label: 'Suppliers (Payable)' }], value: osRole, onChange: r => { setOsRole(r); setEditingParty(''); }, btnClass: 'px-2.5 py-1 rounded-lg text-[11px] font-semibold' })
-      ),
-      h('div', { className: 'grid grid-cols-1 sm:grid-cols-12 gap-2.5' },
-        h('div', { className: 'sm:col-span-5' }, h(FuzzySelect, { value: manualParty, onChange: setManualParty, options: partyOptions, placeholder: 'Add new or pick party…' })),
-        h('div', { className: 'sm:col-span-3' }, h('input', { type: 'number', step: '0.01', value: manualAmt, onChange: e => setManualAmt(e.target.value), placeholder: 'Bill O/S ₹ (0 to clear)', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-1.5 text-xs font-bold tabular-nums outline-none' })),
-        h('div', { className: 'sm:col-span-4 flex gap-2' },
-          h('button', { type: 'submit', className: `flex-1 px-3 py-1.5 rounded-xl text-xs ${BTN.primary}` }, 'Save Bill O/S'),
-          data.outstanding.length > 0 && h('button', { type: 'button', onClick: onClearOutstanding, title: 'Clear All O/S', className: `px-2.5 py-1.5 rounded-xl text-xs ${BTN.ghost}` }, 'Clear')
-        )
-      ),
-      h('div', { className: 'relative' },
-        h(Search, { className: 'w-3.5 h-3.5 text-[#6E6D68] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' }),
-        h('input', { type: 'text', value: partyFilter, onChange: e => setPartyFilter(e.target.value), placeholder: `Filter ${bifurcationRows.length} auto-populated ${osRole === 'RECEIVABLE' ? 'customer' : 'supplier'}(s)…`, className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl pl-8 pr-3 py-1.5 text-xs font-medium outline-none' })
-      )
-    ),
-    h(DataTable, { columns: bifCols, rows: bifurcationRows, emptyText: 'Import sales/purchases or add a party above to auto-populate.' }),
-    h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 sm:p-6 space-y-4' },
-      h('div', { className: 'flex flex-wrap items-center justify-between gap-3' },
         h('div', null,
-          h('div', { className: 'font-extrabold text-base text-[#141514]' }, 'Multi-File Tally XML, Excel, CSV & JSON Import'),
-          h('div', { className: 'text-xs text-[#6E6D68]' }, 'Duplicate detection catches repeated vouchers before importing so incremental Date B → C imports stay clean.')
+          h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Tally XML / CSV / Excel Import'),
+          h('div', { className: 'text-xs text-[#6E6D68]' }, 'Import vouchers, DayBook, stock summaries, or Google Sheets.')
         ),
         h('div', { className: 'flex items-center gap-2' },
-          h('input', { ref: fr, type: 'file', multiple: true, accept: '.xml,.csv,.tsv,.txt,.xls,.xlsx,.json,.tpvault', onChange: e => handleFiles(e.target.files), className: 'hidden' }),
-          h('button', { type: 'button', disabled: busy, onClick: () => fr.current?.click(), className: `px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.primary}` }, h(Upload, { className: 'w-3.5 h-3.5' }), busy ? 'Importing…' : 'Choose Files')
+          h('label', { className: 'inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A4945] cursor-pointer' },
+            h('input', { type: 'checkbox', checked: autoMatch, onChange: e => setAutoMatch(e.target.checked), className: 'tp-chk' }),
+            'Auto-Link Lots'
+          ),
+          h('input', { ref: fileRef, type: 'file', multiple: true, accept: '.xml,.csv,.tsv,.txt,.xls,.xlsx,.json', onChange: handleFiles, className: 'hidden' }),
+          h('button', { type: 'button', disabled: busy, onClick: () => fileRef.current?.click(), className: `px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 ${BTN.primary}` }, h(Upload, { className: 'w-3.5 h-3.5' }), busy ? 'Importing…' : 'Choose Files')
         )
       ),
-      h('label', { className: 'flex items-center gap-2 text-xs font-semibold text-[#4A4945] cursor-pointer' },
-        h('input', { type: 'checkbox', checked: autoMatch, onChange: e => setAutoMatch(e.target.checked), className: 'tp-chk' }),
-        'Automatically match imported sales to supplier purchase lots'
+      h('div', { className: 'flex flex-wrap items-center gap-2' },
+        h('input', { type: 'url', value: sheetUrl, onChange: e => setSheetUrl(e.target.value), placeholder: 'Paste Google Sheets link (optional)…', className: 'flex-1 min-w-[200px] bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 text-xs outline-none' }),
+        h('button', { type: 'button', disabled: busy || !sheetUrl, onClick: handleSheetImport, className: `px-3 py-1.5 rounded-xl text-xs ${BTN.ghost}` }, 'Import Sheet')
       ),
-      statusMsg && h('div', { className: 'p-3 rounded-xl bg-[#FAF9F6] border border-[#E4E1D8] text-xs font-medium text-[#141514]' }, statusMsg),
-      h('div', { className: 'pt-2 border-t border-[#EFECE6] flex flex-wrap items-center gap-2 text-xs' },
-        h('input', { type: 'url', value: sheetUrl, onChange: e => setSheetUrl(e.target.value), placeholder: 'Optional: Public Google Sheet link for Cash In/Out…', className: 'flex-1 min-w-[220px] bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 outline-none' }),
-        h('button', { type: 'button', disabled: busy, onClick: fetchSheet, className: `px-3.5 py-1.5 rounded-xl ${BTN.ghost}` }, 'Sync Sheet')
-      ),
-      h('div', { className: 'pt-3 border-t border-[#EFECE6] space-y-2 text-xs' },
-        h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
-          h('div', { className: 'font-bold text-[#141514]' }, `Recent XML / File Imports (${importHistory.length})`),
-          onPurgeAllImported && h('button', { type: 'button', disabled: Boolean(purgeProgress), onClick: onPurgeAllImported, className: 'px-2.5 py-1 rounded-lg bg-[#FEE2E2] hover:bg-[#FECACA] disabled:opacity-50 text-[#B42318] text-[11px] font-bold' }, purgeProgress ? `Removing… ${purgeProgress.pct}%` : 'Remove All Imported Data')
-        ),
-        purgeProgress && h('div', { className: 'p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] space-y-1.5 tp-page-in' },
-          h('div', { className: 'flex items-center justify-between text-[11px] font-extrabold text-[#B42318]' },
-            h('span', null, purgeProgress.label || 'Removing imported rows…'),
-            h('span', { className: 'tabular-nums' }, `${purgeProgress.pct}%`)
-          ),
-          h('div', { className: 'w-full h-2 rounded-full bg-[#FEE2E2] overflow-hidden' },
-            h('div', { style: { width: `${purgeProgress.pct}%` }, className: 'h-full rounded-full bg-[#B42318] transition-all duration-200' })
-          )
-        ),
-        importHistory.length === 0
-          ? h('div', { className: 'text-[11px] text-[#6E6D68]' }, 'No recent import batches recorded in this session — you can also select rows in Deals & Profit and click Delete, or use Remove All Imported Data above.')
-          : h('div', { className: 'divide-y divide-[#F2EFE9] border border-[#E4E1D8] rounded-xl bg-[#FAF9F6]' },
-              importHistory.map(b => h('div', { key: b.batchId, className: 'px-3 py-2 flex items-center justify-between gap-2' },
-                h('div', { className: 'min-w-0' },
-                  h('div', { className: 'font-bold text-[#141514] truncate' }, b.label),
-                  h('div', { className: 'text-[10px] text-[#6E6D68]' }, `${b.time} • ${b.count} row(s)`)
-                ),
-                h('button', { type: 'button', onClick: () => onRollbackImport(b.batchId), className: 'px-2.5 py-1 rounded-lg bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B42318] text-[11px] font-extrabold shrink-0' }, 'Remove This XML')
-              ))
-            )
+      statusMsg && h('div', { className: 'text-xs font-semibold text-[#116D51]' }, statusMsg),
+      purgeProgress && h('div', { className: 'p-3 rounded-xl bg-[#FAF9F6] border border-[#E4E1D8] text-xs space-y-1' },
+        h('div', { className: 'font-semibold' }, purgeProgress.label),
+        h('div', { className: 'h-2 rounded-full bg-[#ECE9E0] overflow-hidden' }, h('div', { className: 'h-full bg-[#B42318]', style: { width: `${purgeProgress.pct}%` } }))
       )
     ),
+    importHistory.length > 0 && h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-4 space-y-2 text-xs' },
+      h('div', { className: 'flex items-center justify-between' },
+        h('span', { className: 'font-bold text-[#141514]' }, 'Recent Import Batches'),
+        onPurgeAllImported && h('button', { type: 'button', onClick: onPurgeAllImported, className: 'text-[#B42318] font-bold hover:underline' }, 'Remove All Imported')
+      ),
+      importHistory.map(b => h('div', { key: b.batchId, className: 'flex items-center justify-between gap-2 py-1.5 border-t border-[#EFECE6]' },
+        h('div', { className: 'min-w-0 truncate' }, h('span', { className: 'font-semibold' }, `${b.count} rows`), ` • ${b.label} (${b.time})`),
+        onRollbackImport && h('button', { type: 'button', onClick: () => onRollbackImport(b.batchId), className: 'text-[#B42318] font-bold shrink-0' }, 'Undo Batch')
+      ))
+    ),
+    h('div', { className: 'flex items-center justify-between' },
+      h('div', { className: 'text-xs font-extrabold uppercase tracking-wider text-[#57554E]' }, `Tally Outstanding (${(data.outstanding || []).length})`),
+      (data.outstanding || []).length > 0 && onClearOutstanding && h('button', { type: 'button', onClick: onClearOutstanding, className: 'text-xs text-[#B42318] font-bold hover:underline' }, 'Clear O/S')
+    ),
+    h(DataTable, { columns: osCols, rows: data.outstanding || [], emptyText: 'No outstanding bills imported yet.' }),
     dedupPrompt && h(DuplicatePromptModal, { summary: dedupPrompt.dedup, onResolve: onResolveDedup, onClose: onCloseDedup })
   );
 }
 
-function MastersBackupView({ targets, setTargets, selectedFY, masters, onAddParty, onDeleteParty, onExportJson, onExportEncryptedVault, onExportCsv, onChangePassword, cloudSyncCfg, setCloudSyncCfg, cloudStatus, onVerifyCloud, onPullNow, onPushNow, onDeleteCloud, onVerifyPassphrase, showToast }) {
-  const [role, setRole] = useState('CUSTOMER'), [name, setName] = useState(''), [mark, setMark] = useState(''), [brok, setBrok] = useState('1');
-  const [currentPass, setCurrentPass] = useState(''), [newPass, setNewPass] = useState(''), [confirmPass, setConfirmPass] = useState(''), [passMsg, setPassMsg] = useState(''), [passErr, setPassErr] = useState('');
-  const [cloudRevealed, setCloudRevealed] = useState(false);
-  const [revealPromptOpen, setRevealPromptOpen] = useState(false);
-  const [revealPassInput, setRevealPassInput] = useState('');
-  const [revealErr, setRevealErr] = useState('');
-  const [cloudDraft, setCloudDraft] = useState(() => ({
-    provider: cloudSyncCfg?.provider || TP_CONFIG.DEFAULT_CLOUD.provider,
-    url: cloudSyncCfg?.url || TP_CONFIG.DEFAULT_CLOUD.url,
-    anonKey: cloudSyncCfg?.anonKey || TP_CONFIG.DEFAULT_CLOUD.anonKey,
-    vaultId: cloudSyncCfg?.vaultId || TP_CONFIG.DEFAULT_CLOUD.vaultId,
-    autoSync: cloudSyncCfg?.autoSync ?? false
-  }));
-  useEffect(() => {
-    if (cloudSyncCfg) {
-      setCloudDraft({
-        provider: cloudSyncCfg.provider || TP_CONFIG.DEFAULT_CLOUD.provider,
-        url: cloudSyncCfg.url || TP_CONFIG.DEFAULT_CLOUD.url,
-        anonKey: cloudSyncCfg.anonKey || TP_CONFIG.DEFAULT_CLOUD.anonKey,
-        vaultId: cloudSyncCfg.vaultId || TP_CONFIG.DEFAULT_CLOUD.vaultId,
-        autoSync: cloudSyncCfg.autoSync ?? false
+function PartyPLView({ data }) {
+  const rows = useMemo(() => {
+    const cm = new Map();
+    (data.enrichedSales || []).forEach(s => {
+      const k = normKey(s.customer);
+      if (!k) return;
+      const cur = cm.get(k) || { id: k, party: s.customer, deals: 0, qty: 0, rev: 0, dalali: 0, profit: 0 };
+      cur.deals += 1;
+      cur.qty = r2(cur.qty + nn(s.qty));
+      cur.rev = r2(cur.rev + nn(s.baseSaleValue));
+      if (!s.needsLotMap) {
+        cur.dalali = r2(cur.dalali + nn(s.brokerage));
+        cur.profit = r2(cur.profit + num(s.totalProfit));
+      }
+      cm.set(k, cur);
+    });
+    return [...cm.values()].sort((a, b) => b.profit - a.profit);
+  }, [data.enrichedSales]);
+
+  const cols = useMemo(() => [
+    { key: 'party', header: 'Customer', render: r => h('span', { className: 'font-bold text-[#141514]' }, r.party) },
+    { key: 'deals', header: 'Deals', align: 'right', render: r => h('span', null, r.deals) },
+    { key: 'qty', header: 'Weight', align: 'right', render: r => h('span', null, fmtKG(r.qty)) },
+    { key: 'rev', header: 'Turnover', align: 'right', render: r => h('span', { className: 'font-semibold' }, fmtINR(r.rev)) },
+    { key: 'dalali', header: 'Dalali', align: 'right', render: r => h('span', { className: 'text-[#116D51]' }, fmtINR(r.dalali)) },
+    { key: 'profit', header: 'Net P/L', align: 'right', render: r => h('span', { className: `font-extrabold ${r.profit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, fmtINR(r.profit)) }
+  ], []);
+
+  return h(DataTable, { columns: cols, rows, emptyText: 'No sales recorded in this FY for Party P&L.' });
+}
+
+function QuickEntryModal({ itemOptions = [], mode = 'SELL', editSale = null, editPurchase = null, masters = { customers: [], suppliers: [] }, enrichedPurchases = [], onClose, onSaveSale, onSavePurchase, onSaveBank, onSaveExpense, onAddParty, showToast }) {
+  const initTab = editSale ? 'SELL' : editPurchase ? 'BUY' : (mode === 'EXPENSE' ? 'EXPENSE' : (mode === 'RECEIPT' || mode === 'PAYMENT') ? 'RECEIPT' : mode);
+  const [tab, setTab] = useState(initTab);
+  const [date, setDate] = useState(editSale?.date || editPurchase?.date || todayISO());
+  const [voucherNo, setVoucherNo] = useState(editSale?.voucherNo || editPurchase?.voucherNo || '');
+  const [billType, setBillType] = useState(editSale?.billType || editPurchase?.billType || 'BILL');
+  const [party, setParty] = useState(editSale?.customer || editPurchase?.supplier || '');
+  const [mark, setMark] = useState(editSale?.mark || editPurchase?.mark || '');
+  const [item, setItem] = useState(editSale?.item || editPurchase?.item || '');
+  const [lotName, setLotName] = useState(editSale?.lotName || editPurchase?.lotName || '');
+  const [qty, setQty] = useState(editSale ? String(editSale.qty || '') : editPurchase ? String(editPurchase.totalQty || '') : '');
+  const [rate, setRate] = useState(editSale ? String(editSale.saleRate ?? editSale.sRate ?? '') : editPurchase ? String(editPurchase.rate || '') : '');
+  const [billAmount, setBillAmount] = useState(editSale?.billAmount ? String(editSale.billAmount) : editPurchase?.billAmount ? String(editPurchase.billAmount) : '');
+  const [majuri, setMajuri] = useState(editSale?.majuri ? String(editSale.majuri) : editPurchase?.majuri ? String(editPurchase.majuri) : '');
+  const [brokPct, setBrokPct] = useState(editSale ? String(editSale.brokeragePct ?? 1) : editPurchase ? String(editPurchase.brokeragePct ?? 1) : '1');
+  const [matchedPurchaseId, setMatchedPurchaseId] = useState(editSale?.matchedPurchaseId || '');
+  const [purchaseRate, setPurchaseRate] = useState(editSale?.purchaseRate ? String(editSale.purchaseRate) : '');
+  const [txType, setTxType] = useState(mode === 'PAYMENT' ? 'PAYMENT' : 'RECEIPT');
+  const [partyRole, setPartyRole] = useState(mode === 'PAYMENT' ? 'SUPPLIER' : 'CUSTOMER');
+  const [source, setSource] = useState('CASH');
+  const [amount, setAmount] = useState('');
+  const [category, setCategory] = useState('');
+  const zi = useMemo(() => nextModalZ(), []);
+
+  const partyOptions = useMemo(() => {
+    const list = tab === 'BUY' || (tab === 'RECEIPT' && partyRole === 'SUPPLIER') ? (masters?.suppliers || []) : (masters?.customers || []);
+    return list.map(p => ({ id: p.name, label: p.name, sub: p.mark ? `Mark: ${p.mark}` : '', meta: p.defaultBrok ? `${p.defaultBrok}%` : '', raw: p }));
+  }, [tab, partyRole, masters]);
+
+  const selectedLot = useMemo(() => (matchedPurchaseId ? enrichedPurchases.find(p => p.id === matchedPurchaseId) || null : null), [matchedPurchaseId, enrichedPurchases]);
+  const baseVal = r2(nn(qty) * nn(rate));
+  const totalVal = r2(baseVal + nn(majuri));
+
+  const submit = async e => {
+    e.preventDefault();
+    if (tab === 'SELL') {
+      const cleanParty = safeText(party, 120).toUpperCase();
+      const cleanItem = safeText(item, 120).toUpperCase();
+      if (!cleanParty || !cleanItem || nn(qty) <= 0 || nn(rate) <= 0) {
+        if (showToast) showToast('Enter customer, item, weight, and rate.', 'error');
+        return;
+      }
+      const effBillAmt = billType === 'ZERO' ? 0 : billType === 'CB' ? nn(billAmount) : baseVal;
+      await onSaveSale({
+        ...(editSale ? { id: editSale.id } : {}),
+        date: parseDateAny(date, true),
+        voucherNo: safeText(voucherNo, 48),
+        billType,
+        customer: cleanParty,
+        mark: cleanTallyMark(mark),
+        item: cleanItem,
+        lotName: safeText(lotName, 80),
+        qty: nn(qty),
+        saleRate: nn(rate),
+        baseSaleValue: baseVal,
+        majuri: nn(majuri),
+        saleValue: totalVal,
+        billAmount: effBillAmt,
+        brokeragePct: nn(brokPct),
+        matchedPurchaseId: matchedPurchaseId || '',
+        purchaseRate: nn(purchaseRate),
+        supplier: selectedLot?.supplier || editSale?.supplier || '',
+        manualLock: Boolean(matchedPurchaseId || nn(purchaseRate) > 0)
       });
+      onClose();
+      return;
     }
-  }, [cloudSyncCfg]);
-
-  const handleAdd = e => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    onAddParty(role, { name: safeText(name, 120).toUpperCase(), mark: cleanTallyMark(mark || suggestPartyMark(name)), defaultBrok: Number(brok) || 1 });
-    setName(''); setMark('');
-  };
-  const handlePass = async e => {
-    e.preventDefault();
-    setPassMsg('');
-    setPassErr('');
-    if (!currentPass) { setPassErr('Enter your current vault passphrase first.'); return; }
-    if (onVerifyPassphrase && !onVerifyPassphrase(currentPass)) { setPassErr('Current vault passphrase is incorrect.'); return; }
-    if (newPass.trim().length < 12) { setPassErr('Use a strong passphrase of at least 12 characters.'); return; }
-    if (newPass.trim() !== confirmPass.trim()) { setPassErr('New passphrases do not match.'); return; }
-    try {
-      await onChangePassword(newPass.trim());
-      setCurrentPass(''); setNewPass(''); setConfirmPass('');
-      setPassMsg('Passphrase updated and vault re-encrypted.');
-    } catch (err) {
-      setPassErr(err?.message || 'Failed to update passphrase.');
+    if (tab === 'BUY') {
+      const cleanParty = safeText(party, 120).toUpperCase();
+      const cleanItem = safeText(item, 120).toUpperCase();
+      if (!cleanParty || !cleanItem || nn(qty) <= 0 || nn(rate) <= 0) {
+        if (showToast) showToast('Enter supplier, item, weight, and rate.', 'error');
+        return;
+      }
+      const effBillAmt = billType === 'ZERO' ? 0 : billType === 'CB' ? nn(billAmount) : baseVal;
+      await onSavePurchase({
+        ...(editPurchase ? { id: editPurchase.id } : {}),
+        date: parseDateAny(date, true),
+        voucherNo: safeText(voucherNo, 48),
+        billType,
+        supplier: cleanParty,
+        mark: cleanTallyMark(mark),
+        item: cleanItem,
+        lotName: safeText(lotName, 80),
+        totalQty: nn(qty),
+        rate: nn(rate),
+        baseCost: baseVal,
+        majuri: nn(majuri),
+        totalCost: totalVal,
+        billAmount: effBillAmt,
+        brokeragePct: nn(brokPct)
+      });
+      onClose();
+      return;
+    }
+    if (tab === 'RECEIPT') {
+      const cleanParty = safeText(party, 120).toUpperCase();
+      if (!cleanParty || nn(amount) <= 0) {
+        if (showToast) showToast('Enter party and amount.', 'error');
+        return;
+      }
+      await onSaveBank({
+        date: parseDateAny(date, true),
+        party: cleanParty,
+        partyRole,
+        type: txType,
+        billType: billType === 'BILL' ? 'BILL' : 'ZERO',
+        source: safeText(source || 'CASH', 60).toUpperCase(),
+        amount: r2(nn(amount))
+      });
+      onClose();
+      return;
+    }
+    if (tab === 'EXPENSE') {
+      if (nn(amount) <= 0) {
+        if (showToast) showToast('Enter expense amount.', 'error');
+        return;
+      }
+      await onSaveExpense({
+        date: parseDateAny(date, true),
+        category: safeText(category || 'OFFICE EXPENSE', 120).toUpperCase(),
+        note: safeText(category || 'OFFICE EXPENSE', 120).toUpperCase(),
+        amount: r2(nn(amount))
+      });
+      onClose();
     }
   };
 
-  return h('div', { className: 'space-y-4 tp-page-in' },
-    h('form', { onSubmit: handlePass, className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3 text-xs' },
-        h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Change Vault Passphrase'),
-        h('div', { className: 'space-y-2' },
-          h('input', { type: 'password', required: true, value: currentPass, onChange: e => { setCurrentPass(e.target.value); setPassErr(''); }, placeholder: 'Current vault passphrase…', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' }),
-          h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-2' },
-            h('input', { type: 'password', required: true, value: newPass, onChange: e => { setNewPass(e.target.value); setPassErr(''); }, placeholder: 'New passphrase (min 12 chars)…', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' }),
-            h('input', { type: 'password', required: true, value: confirmPass, onChange: e => { setConfirmPass(e.target.value); setPassErr(''); }, placeholder: 'Repeat new passphrase…', className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-2 font-semibold outline-none' })
-          ),
-          h('button', { type: 'submit', className: `w-full sm:w-auto px-4 py-2 rounded-xl ${BTN.dark}` }, 'Update Passphrase')
+  return ReactDOM.createPortal(
+    h('div', { style: { position: 'fixed', inset: 0, zIndex: zi }, className: 'bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto', onClick: onClose },
+      h('form', { onClick: e => e.stopPropagation(), onSubmit: submit, className: 'tp-modal-3d bg-white rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl border border-[#E4E1D8] max-h-[92vh] overflow-y-auto text-xs' },
+        h('div', { className: 'flex items-center justify-between pb-3 border-b border-[#EFECE6]' },
+          h('div', { className: 'font-extrabold text-sm text-[#141514]' }, editSale ? 'Edit Sale' : editPurchase ? 'Edit Purchase Lot' : 'Quick Mandi Entry'),
+          h('button', { type: 'button', onClick: onClose, className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
         ),
-        passErr && h('div', { className: 'text-[11px] font-bold text-[#B42318]' }, passErr),
-        passMsg && h('div', { className: 'text-[11px] font-semibold text-[#116D51]' }, passMsg)
+        !editSale && !editPurchase && h(JellySegmentedBar, {
+          items: [
+            { id: 'SELL', label: 'Sale' },
+            { id: 'BUY', label: 'Purchase' },
+            { id: 'RECEIPT', label: 'Receipt / Pay' },
+            { id: 'EXPENSE', label: 'Expense' }
+          ],
+          value: tab,
+          onChange: setTab
+        }),
+        h('div', { className: 'grid grid-cols-2 gap-2.5' },
+          h('div', null,
+            h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Date'),
+            h('input', { type: 'date', required: true, value: date, onChange: e => setDate(e.target.value), className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-semibold outline-none' })
+          ),
+          (tab === 'SELL' || tab === 'BUY') && h('div', null,
+            h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Bill / Ref #'),
+            h('input', { type: 'text', value: voucherNo, onChange: e => setVoucherNo(e.target.value), placeholder: 'Optional', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-semibold outline-none' })
+          )
+        ),
+        (tab === 'SELL' || tab === 'BUY') && h(React.Fragment, null,
+          h(JellySegmentedBar, {
+            items: [{ id: 'BILL', label: 'BILL' }, { id: 'CB', label: 'CB (Orange)' }, { id: 'ZERO', label: 'ZERO (Green)' }],
+            value: billType,
+            onChange: setBillType,
+            btnClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold'
+          }),
+          h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5' },
+            h('div', { className: 'sm:col-span-2' },
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, tab === 'BUY' ? 'Supplier' : 'Customer'),
+              h(FuzzySelect, {
+                value: party,
+                onChange: setParty,
+                options: partyOptions,
+                placeholder: tab === 'BUY' ? 'Pick or type supplier…' : 'Pick or type customer…',
+                onSelectOption: opt => { if (opt?.raw?.mark && !mark) setMark(opt.raw.mark); },
+                onCreateNew: onAddParty ? nm => onAddParty(tab === 'BUY' ? 'SUPPLIER' : 'CUSTOMER', { name: nm, mark: suggestPartyMark(nm), defaultBrok: 1 }) : undefined
+              })
+            ),
+            h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Mark'),
+              h(UpperInput, { value: mark, onChange: e => setMark(e.target.value), placeholder: 'e.g. KT', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-bold outline-none' })
+            )
+          ),
+          h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-2.5' },
+            h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Commodity / Item'),
+              h(FuzzySelect, { value: item, onChange: setItem, options: itemOptions, placeholder: 'e.g. CLOVES' })
+            ),
+            h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Lot Name (Optional)'),
+              h(UpperInput, { value: lotName, onChange: e => setLotName(e.target.value), placeholder: 'e.g. LOT 1', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-semibold outline-none' })
+            )
+          ),
+          h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-2.5' },
+            h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Weight (KG)'),
+              h('input', { type: 'number', step: '0.01', required: true, value: qty, onChange: e => setQty(e.target.value), placeholder: '0', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold tabular-nums outline-none' })
+            ),
+            h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Rate ₹/KG'),
+              h('input', { type: 'number', step: '0.01', required: true, value: rate, onChange: e => setRate(e.target.value), placeholder: '0', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 font-bold tabular-nums outline-none' })
+            )
+          ),
+          tab === 'SELL' && h('div', { className: 'space-y-2 pt-2 border-t border-[#EFECE6]' },
+            h('div', { className: 'flex items-center justify-between gap-2' },
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68]' }, 'Link Purchase Lot / Cost Details'),
+              h('label', { className: 'inline-flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#6E6D68]' },
+                h('span', null, 'Pur Rate ₹/KG'),
+                h('input', {
+                  type: 'number',
+                  step: '0.01',
+                  value: purchaseRate,
+                  onChange: e => setPurchaseRate(e.target.value),
+                  placeholder: '0.00',
+                  className: 'w-24 bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-2.5 py-1 text-xs font-bold tabular-nums outline-none text-[#141514]'
+                })
+              )
+            ),
+            h(SaleLotSearchPicker, {
+              sale: { item, date },
+              allPurchases: enrichedPurchases,
+              selectedLot,
+              onSelectLot: lot => { setMatchedPurchaseId(lot.id); setPurchaseRate(String(lot.rate || '')); },
+              onClearLot: () => { setMatchedPurchaseId(''); setPurchaseRate(''); }
+            })
+          ),
+          h('div', { className: 'p-3 rounded-xl bg-[#EBF5F1] border border-[#CBE5DB] flex items-center justify-between font-bold text-[#102620] tabular-nums' },
+            h('span', null, 'Total Value'),
+            h('span', { className: 'text-sm font-extrabold' }, fmtINR(totalVal))
+          )
+        ),
+        tab === 'RECEIPT' && h('div', { className: 'space-y-3' },
+          h('div', { className: 'grid grid-cols-2 gap-2' },
+            h(JellySegmentedBar, {
+              items: [{ id: 'RECEIPT', label: 'Receipt In' }, { id: 'PAYMENT', label: 'Payment Out' }],
+              value: txType,
+              onChange: v => { setTxType(v); setPartyRole(v === 'PAYMENT' ? 'SUPPLIER' : 'CUSTOMER'); },
+              btnClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold'
+            }),
+            h(JellySegmentedBar, {
+              items: [{ id: 'ZERO', label: 'Cash/CB' }, { id: 'BILL', label: 'Bill' }],
+              value: billType === 'BILL' ? 'BILL' : 'ZERO',
+              onChange: setBillType,
+              btnClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold'
+            })
+          ),
+          h('div', null,
+            h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, partyRole === 'SUPPLIER' ? 'Supplier' : 'Customer'),
+            h(FuzzySelect, { value: party, onChange: setParty, options: partyOptions, placeholder: 'Select party…' })
+          ),
+          h('div', { className: 'grid grid-cols-2 gap-2.5' },
+            h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Amount ₹'),
+              h('input', { type: 'number', step: '0.01', required: true, value: amount, onChange: e => setAmount(e.target.value), placeholder: '0', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-bold tabular-nums outline-none' })
+            ),
+            h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Source / Mode'),
+              h(UpperInput, { value: source, onChange: e => setSource(e.target.value), placeholder: 'CASH / BANK', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-semibold outline-none' })
+            )
+          )
+        ),
+        tab === 'EXPENSE' && h('div', { className: 'grid grid-cols-2 gap-2.5' },
+          h('div', null,
+            h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Category / Note'),
+            h(UpperInput, { value: category, onChange: e => setCategory(e.target.value), placeholder: 'e.g. OFFICE RENT', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-semibold outline-none' })
+          ),
+          h('div', null,
+            h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Amount ₹'),
+            h('input', { type: 'number', step: '0.01', required: true, value: amount, onChange: e => setAmount(e.target.value), placeholder: '0', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-bold tabular-nums outline-none' })
+          )
+        ),
+        h('div', { className: 'flex justify-end gap-2 pt-2 border-t border-[#EFECE6]' },
+          h('button', { type: 'button', onClick: onClose, className: `px-4 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Cancel'),
+          h('button', { type: 'submit', className: `px-4 py-2 rounded-xl text-xs ${BTN.primary}` }, editSale || editPurchase ? 'Update Entry' : 'Save Entry')
+        )
       )
+    ),
+    document.body
   );
 }
 
@@ -4898,6 +4573,153 @@ function LiquidButton({ children, className = '', ...props }) {
   return h('button', { className: `tp-liquid-btn ${className}`, ...props }, children);
 }
 
+function JellySegmentedBar({
+  items = [],
+  value,
+  onChange,
+  containerClass = 'inline-flex items-center gap-0.5 bg-[#F4F2EC] p-1 rounded-xl border border-[#E4E1D8]',
+  pillClass = 'rounded-lg shadow-xs bg-white',
+  pillStyle = {},
+  activeTextClass = 'text-[#102620]',
+  inactiveTextClass = 'text-[#57554E] hover:text-[#141514]',
+  btnClass = 'px-3 py-1.5 rounded-lg text-xs font-bold'
+}) {
+  const wrapRef = useRef(null);
+  const btnRefs = useRef({});
+  const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
+  const pulseRef = useRef(0);
+
+  useLayoutEffect(() => {
+    const w = wrapRef.current;
+    const el = btnRefs.current[value];
+    if (!w || !el) return;
+    setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+    pulseRef.current += 1;
+  }, [value, items.length]);
+
+  useEffect(() => {
+    if (!wrapRef.current || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const el = btnRefs.current[value];
+      if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+    });
+    ro.observe(wrapRef.current);
+    return () => ro.disconnect();
+  }, [value]);
+
+  return h('div', { ref: wrapRef, className: `relative ${containerClass}` },
+    pill.ready && h('div', {
+      'aria-hidden': 'true',
+      style: { transform: `translateX(${pill.left}px)`, width: `${pill.width}px` },
+      className: 'tp-jelly-pill absolute top-1 bottom-1 left-0 pointer-events-none z-0'
+    }, h('div', { key: pulseRef.current, style: pillStyle, className: `tp-jelly-inner w-full h-full ${pillClass}` })),
+    items.map(it => {
+      const active = value === it.id;
+      return h('button', {
+        key: it.id,
+        ref: el => { btnRefs.current[it.id] = el; },
+        type: 'button',
+        onClick: () => onChange && onChange(it.id),
+        className: `relative z-10 transition-colors whitespace-nowrap ${btnClass} ${active ? activeTextClass : inactiveTextClass}`
+      }, it.label);
+    })
+  );
+}
+
+function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo }) {
+  return h('div', { className: 'inline-flex items-center gap-1' },
+    h('button', {
+      type: 'button',
+      onClick: onUndo,
+      disabled: !canUndo,
+      title: 'Undo (Alt+Z)',
+      'aria-label': 'Undo',
+      className: 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white border border-[#E4E1D8] text-[#4A4945] hover:bg-[#F7F6F2] disabled:opacity-40 disabled:cursor-not-allowed transition-colors'
+    }, 'Undo'),
+    h('button', {
+      type: 'button',
+      onClick: onRedo,
+      disabled: !canRedo,
+      title: 'Redo (Alt+Shift+Z)',
+      'aria-label': 'Redo',
+      className: 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white border border-[#E4E1D8] text-[#4A4945] hover:bg-[#F7F6F2] disabled:opacity-40 disabled:cursor-not-allowed transition-colors'
+    }, 'Redo')
+  );
+}
+
+// ==== MODULE: CONFIRM DIALOG HOST & TOAST STACK ====
+const TPX = {
+  _fn: null,
+  ask({ title = 'Confirm action', msg = 'Are you sure?', btn = 'Confirm' } = {}) {
+    return new Promise(resolve => {
+      if (TPX._fn) TPX._fn({ title, msg, btn, resolve });
+      else resolve(true);
+    });
+  },
+  del(_ids, label, fn) {
+    TPX.ask({ title: `Delete ${label}?`, msg: 'You can undo this action with Alt+Z.', btn: 'Delete' }).then(ok => {
+      if (ok && typeof fn === 'function') fn();
+    });
+  }
+};
+
+function ConfirmHost() {
+  const [req, setReq] = useState(null);
+  useEffect(() => {
+    TPX._fn = r => setReq(r);
+    return () => { TPX._fn = null; };
+  }, []);
+  if (!req) return null;
+  const close = ok => {
+    const fn = req.resolve;
+    setReq(null);
+    if (fn) fn(ok);
+  };
+  return ReactDOM.createPortal(
+    h('div', { className: 'tp-confirm-bd fixed inset-0 z-[2000010] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4', onClick: () => close(false) },
+      h('div', { role: 'dialog', 'aria-modal': true, className: 'tp-confirm w-full max-w-sm bg-white border border-[#E4E1D8] rounded-2xl p-5 shadow-2xl space-y-3', onClick: e => e.stopPropagation() },
+        h('div', { className: 'font-extrabold text-sm text-[#141514]' }, req.title),
+        h('div', { className: 'text-xs text-[#57554E] whitespace-pre-line' }, req.msg),
+        h('div', { className: 'flex justify-end gap-2 pt-2' },
+          h('button', { type: 'button', onClick: () => close(false), className: `px-3.5 py-2 rounded-xl text-xs ${BTN.ghost}` }, 'Cancel'),
+          h('button', { type: 'button', onClick: () => close(true), className: 'px-3.5 py-2 rounded-xl text-xs font-bold bg-[#B42318] hover:bg-[#912018] text-white' }, req.btn)
+        )
+      )
+    ),
+    document.body
+  );
+}
+
+function ToastStack({ toasts = [], onClose }) {
+  if (!toasts.length) return null;
+  return ReactDOM.createPortal(
+    h('div', { className: 'fixed top-4 right-4 z-[2000020] flex flex-col gap-2 max-w-xs w-full pointer-events-none' },
+      toasts.map(t => h('div', {
+        key: t.id,
+        className: `tp-toast-in pointer-events-auto px-3.5 py-2.5 rounded-xl text-xs font-bold shadow-xl border flex items-center justify-between gap-2 transition-all duration-200 ${
+          t.leaving ? 'opacity-0 translate-x-6' : 'opacity-100 translate-x-0'
+        } ${t.type === 'error' ? 'bg-[#B42318] text-white border-[#912018]' : 'bg-[#102620] text-white border-[#1E5445]'}`
+      },
+        h('span', { className: 'leading-snug' }, t.msg),
+        h('div', { className: 'flex items-center gap-1.5 shrink-0' },
+          t.action && h('button', {
+            type: 'button',
+            onClick: () => { t.action.onClick?.(); onClose?.(t.id); },
+            className: 'px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-extrabold'
+          }, t.action.label),
+          h('button', {
+            type: 'button',
+            onClick: () => onClose?.(t.id),
+            'aria-label': 'Dismiss toast',
+            className: 'text-white/70 hover:text-white'
+          }, h(X, { className: 'w-3.5 h-3.5' }))
+        )
+      ))
+    ),
+    document.body
+  );
+}
+
 function App() {
   const isDesktop = useIsDesktop();
   const [ledger, setLedger] = useState(tpEmptyLedger);
@@ -4917,6 +4739,7 @@ function App() {
   const [importHistory, setImportHistory] = useState([]);
   const [purgeProgress, setPurgeProgress] = useState(null);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
   const [toasts, setToasts] = useState([]), toastSeq = useRef(0);
   const [soundOn, setSoundOn] = useState(() => { try { return localStorage.getItem(TP_CONFIG.SOUND_KEY) !== '0'; } catch (_) { return true; } });
@@ -4939,6 +4762,16 @@ function App() {
   const [linkVaultIdInput, setLinkVaultIdInput] = useState('my-vault-id');
   const [unlockInput, setUnlockInput] = useState('');
   const [showUnlockPass, setShowUnlockPass] = useState(false);
+  const peekTimerRef = useRef(null);
+  const triggerPassPeek = useCallback(() => {
+    if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
+    setShowUnlockPass(v => {
+      if (v) return false;
+      peekTimerRef.current = setTimeout(() => { setShowUnlockPass(false); peekTimerRef.current = null; }, 1500);
+      return true;
+    });
+  }, []);
+  useEffect(() => () => { if (peekTimerRef.current) clearTimeout(peekTimerRef.current); }, []);
   const [unlockError, setUnlockError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(() => {
@@ -6038,7 +5871,7 @@ function App() {
                   h('span', { className: 'tp-auth-legend' }, 'Vault Passphrase (12+ chars)'),
                   h('div', { className: 'flex items-center gap-2' },
                     h('input', { type: showUnlockPass ? 'text' : 'password', required: true, autoFocus: true, value: unlockInput, onChange: e => { setUnlockInput(e.target.value); setUnlockError(''); }, placeholder: 'Enter your passphrase', className: 'flex-1 bg-transparent text-base font-bold text-white placeholder:text-white/30 outline-none tracking-wide' }),
-                    h('button', { type: 'button', onClick: () => setShowUnlockPass(v => !v), title: showUnlockPass ? 'Hide passphrase' : 'Show passphrase', 'aria-label': showUnlockPass ? 'Hide passphrase' : 'Show passphrase', className: 'p-1 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors shrink-0' }, showUnlockPass ? h(EyeOff, { className: 'w-4 h-4' }) : h(Eye, { className: 'w-4 h-4' }))
+                    h('button', { type: 'button', onClick: triggerPassPeek, title: showUnlockPass ? 'Hide passphrase' : 'Peek passphrase (1.5s)', 'aria-label': showUnlockPass ? 'Hide passphrase' : 'Peek passphrase', className: 'tp-auth-eye p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors shrink-0' }, showUnlockPass ? h(EyeOff, { className: 'w-4 h-4' }) : h(Eye, { className: 'w-4 h-4' }))
                   )
                 ),
                 unlockError && h('div', { className: 'p-2.5 rounded-xl bg-[#FF2A85]/15 border border-[#FF2A85]/40 text-xs font-semibold text-[#FDA4AF]' }, unlockError),
@@ -6150,8 +5983,8 @@ function App() {
           })
         ),
         h('div', { className: 'flex items-center gap-2' },
-          undoRedoBtns,
-          h('button', { type: 'button', onClick: () => setCmdOpen(true), title: 'Search (Ctrl+K)', className: `p-2 rounded-xl ${BTN.ghost}` }, h(Search, { className: 'w-3.5 h-3.5' })),
+          h('button', { type: 'button', onClick: () => setCmdOpen(true), title: 'Search (Ctrl+K)', 'aria-label': 'Open search palette', className: `p-2 rounded-xl ${BTN.ghost}` }, h(Search, { className: 'w-3.5 h-3.5' })),
+          h('button', { type: 'button', onClick: () => setShortcutsOpen(true), title: 'Keyboard Shortcuts (?)', 'aria-label': 'Keyboard shortcuts', className: `px-2.5 py-2 rounded-xl text-xs font-extrabold ${BTN.ghost}` }, '?'),
           h('button', { type: 'button', onClick: toggleTheme, title: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Night Mode', 'aria-label': 'Toggle Dark Mode', className: `p-2 rounded-xl ${BTN.ghost}` }, theme === 'dark' ? h(Sun, { className: 'w-3.5 h-3.5' }) : h(Moon, { className: 'w-3.5 h-3.5' })),
           h('button', { type: 'button', onClick: () => { const nx = !soundOn; setSoundOn(nx); try { localStorage.setItem(TP_CONFIG.SOUND_KEY, nx ? '1' : '0'); } catch (_) {} }, title: 'Toggle Sound', className: `p-2 rounded-xl ${BTN.ghost}` }, soundOn ? h(Volume2, { className: 'w-3.5 h-3.5' }) : h(VolumeX, { className: 'w-3.5 h-3.5' })),
           h('select', { 'aria-label': 'Financial Year', value: selectedFY, onChange: e => pickFY(e.target.value), className: 'bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 text-xs font-bold tabular-nums outline-none' },
@@ -6169,8 +6002,8 @@ function App() {
         ...tabViews
       )
     ),
-    quickOpen && h(QuickEntryModal, { itemOptions, mode: quickMode, editSale, editPurchase, masters: data.masters, enrichedPurchases: data.allEnrichedPurchases, onClose: () => { setQuickOpen(false); setEditSale(null); setEditPurchase(null); }, onSaveSale: saveSale, onSavePurchase: savePurchase, onSaveBank: saveBank, onSaveExpense: saveExpense, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), showToast }),
-    receiptSaleId && h(ShreeReceiptModal, {
+    quickOpen && h(ModalErrorBoundary, null, h(QuickEntryModal, { itemOptions, mode: quickMode, editSale, editPurchase, masters: data.masters, enrichedPurchases: data.allEnrichedPurchases, onClose: () => { setQuickOpen(false); setEditSale(null); setEditPurchase(null); }, onSaveSale: saveSale, onSavePurchase: savePurchase, onSaveBank: saveBank, onSaveExpense: saveExpense, onAddParty: (r, p) => commitLedger(pr => { const k = r === 'CUSTOMER' ? 'customers' : 'suppliers'; const cur = pr.masters?.[k] || []; const nextPr = { ...pr, masters: { ...(pr.masters || {}), [k]: [p, ...cur.filter(x => normKey(x.name) !== normKey(p.name))] } }; return p.mark ? propagatePartyMark(nextPr, r, p.name, p.mark) : nextPr; }), showToast })),
+    receiptSaleId && h(ModalErrorBoundary, null, h(ShreeReceiptModal, {
       sale: data.allEnrichedSales.find(s => s.id === receiptSaleId) || null,
       onClose: () => setReceiptSaleId(null),
       onUpdateSaleFields: (id, patch) => commitLedger(pr => {
@@ -6179,9 +6012,10 @@ function App() {
         return target?.customer && patch.mark ? propagatePartyMark(nextPr, 'CUSTOMER', target.customer, patch.mark) : nextPr;
       }),
       showToast
-    }),
-    kasarSale && h(KasarReturnModal, { sale: kasarSale, onClose: () => setKasarSale(null), onApplyKasarReturn: handleApplyKasarReturn }),
+    })),
+    kasarSale && h(ModalErrorBoundary, null, h(KasarReturnModal, { sale: kasarSale, onClose: () => setKasarSale(null), onApplyKasarReturn: handleApplyKasarReturn })),
     h(CommandPalette, { open: cmdOpen, onClose: () => setCmdOpen(false), data, setTab, openReceipt: setReceiptSaleId, openKhata, onQuick: openQuick }),
+    h(KeyboardShortcutsModal, { open: shortcutsOpen, onClose: () => setShortcutsOpen(false) }),
     h(AutoDebuggerModal, { open: debugOpen, onClose: () => setDebugOpen(false), diagnostics, onAutoHeal: autoHealAll }),
     unlockIntro && ReactDOM.createPortal(
       h('div', { className: 'tp-unlock-overlay', 'aria-hidden': 'true' },
