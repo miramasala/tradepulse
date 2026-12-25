@@ -3116,57 +3116,112 @@ function DashboardView({ data, selectedFY, targets, setTab, setDealsTab, openKha
 
 function SaleLotSearchPicker({ sale, allPurchases, selectedLot = null, onSelectLot, onClearLot = null, placeholder = 'Type to search all purchases by date, supplier, item, or rate…' }) {
   const [query, setQuery] = useState('');
-  const scored = useMemo(() => {
-    const ik = normKey(sale?.item);
-    const saleMs = sale?.date ? new Date(sale.date).getTime() : Date.now();
-    return (allPurchases || []).map(p => {
-      const pk = normKey(p.item);
-      let score = 0;
-      const reasons = [];
-      if (ik && pk === ik) { score += 100; reasons.push('Exact item'); }
-      else if (ik && pk && (pk.includes(ik) || ik.includes(pk))) { score += 60; reasons.push('Item match'); }
-      const purMs = p.date ? new Date(p.date).getTime() : saleMs;
-      const daysDiff = Math.abs(Math.round((saleMs - purMs) / TP_CONFIG.MS_PER_DAY));
-      score += Math.max(0, 40 - Math.min(40, daysDiff * 2));
-      if (daysDiff <= 7) reasons.push(daysDiff === 0 ? 'Same day' : `${daysDiff}d apart`);
-      return {
-        lot: p,
-        score,
-        daysDiff,
-        option: {
-          id: p.id,
-          label: `${fmtDate(p.date)} • ${p.supplier} • ${formatItemWithLot(p.item, p.lotName)}`,
-          sub: `${p.voucherNo ? `#${p.voucherNo} • ` : ''}${reasons.join(' • ') || `${daysDiff}d`}`,
-          meta: `₹${p.rate}/kg`,
-          raw: p
-        }
-      };
-    }).sort((a, b) => (b.score - a.score) || (a.daysDiff - b.daysDiff));
-  }, [sale, allPurchases]);
+  const [open, setOpen] = useState(false);
 
-  const allOptions = useMemo(() => scored.map(x => x.option), [scored]);
-  const potentialOptions = useMemo(() => scored.filter(x => x.score >= 50).slice(0, 6).map(x => x.option), [scored]);
+  const matches = useMemo(() => {
+    const q = normKey(query);
+    const ik = normKey(sale?.item || '');
+    return (allPurchases || [])
+      .filter(p => {
+        if (!q) return !ik || normKey(p.item).includes(ik) || ik.includes(normKey(p.item));
+        const hay = `${fmtDate(p.date)} ${p.date} ${p.supplier} ${p.item} ${p.lotName || ''} ${p.rate} ${p.mark || ''}`;
+        return normKey(hay).includes(q);
+      })
+      .slice(0, 12);
+  }, [query, allPurchases, sale?.item]);
 
-  return h('div', { className: 'space-y-1.5' },
-    selectedLot && h('div', { className: 'flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#EBF5F1] border border-[#9AD5BE] text-xs' },
-      h('span', { className: 'font-extrabold text-[#0F3D31] truncate' }, `✓ Linked: ${fmtDate(selectedLot.date)} • ${selectedLot.supplier} • ${formatItemWithLot(selectedLot.item, selectedLot.lotName)} @ ₹${selectedLot.rate}/kg`),
-      onClearLot && h('button', { type: 'button', onClick: onClearLot, className: 'px-2 py-0.5 rounded-lg bg-white text-[#B42318] border border-[#FECACA] text-[10px] font-extrabold shrink-0' }, 'Unlink')
+  return h('div', { className: 'relative space-y-1.5 text-xs' },
+    selectedLot && h('div', { className: 'flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#EBF5F1] border border-[#CBE5DB] text-[#102620] font-semibold' },
+      h('span', { className: 'truncate' }, `✓ Linked: ${fmtDate(selectedLot.date)} • ${selectedLot.supplier} • ${formatItemWithLot(selectedLot.item, selectedLot.lotName)} @ ₹${selectedLot.rate}/kg`),
+      onClearLot && h('button', { type: 'button', onClick: onClearLot, className: 'shrink-0 px-2 py-0.5 rounded-lg bg-white text-[#B42318] border border-[#FECACA] text-[10px] font-bold hover:bg-[#FEE2E2]' }, 'Unlink')
     ),
-    h(FuzzySelect, {
+    h('input', {
+      type: 'text',
       value: query,
-      onChange: setQuery,
-      allowFreeText: false,
-      options: allOptions,
-      defaultOptions: potentialOptions,
-      placeholder: selectedLot ? 'Type to switch to another purchase lot…' : placeholder,
-      onSelectOption: opt => {
-        if (opt?.raw) {
-          onSelectLot(opt.raw);
-          setQuery('');
-        }
-      }
-    })
+      onFocus: () => setOpen(true),
+      onBlur: () => setTimeout(() => setOpen(false), 180),
+      onChange: e => { setQuery(e.target.value); setOpen(true); },
+      placeholder,
+      className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-1.5 text-xs font-medium outline-none'
+    }),
+    open && h('div', { className: 'absolute z-30 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white border border-[#E4E1D8] rounded-xl shadow-xl divide-y divide-[#F2EFE9]' },
+      matches.length === 0
+        ? h('div', { className: 'px-3 py-2.5 text-[#6E6D68] text-center' }, 'No matching purchase lots.')
+        : matches.map(p => h('button', {
+            key: p.id,
+            type: 'button',
+            onMouseDown: e => {
+              e.preventDefault();
+              if (onSelectLot) onSelectLot(p);
+              setQuery('');
+              setOpen(false);
+            },
+            className: 'w-full text-left px-3 py-2 hover:bg-[#EBF5F1] flex items-center justify-between gap-2'
+          },
+            h('div', { className: 'min-w-0' },
+              h('div', { className: 'font-bold text-[#141514] truncate' }, `${fmtDate(p.date)} • ${p.supplier}`),
+              h('div', { className: 'text-[10px] text-[#6E6D68] truncate' }, formatItemWithLot(p.item, p.lotName))
+            ),
+            h('div', { className: 'text-right shrink-0 tabular-nums' },
+              h('div', { className: 'font-extrabold text-[#116D51]' }, `₹${p.rate}/kg`),
+              h('div', { className: 'text-[10px] text-[#6E6D68]' }, `${fmtKG(p.liveRemainingKg)} left`)
+            )
+          ))
+    )
   );
+}
+
+// ==== MODULE: SHARED UI HELPERS ====
+function useBulkSelect() {
+  const [s, setS] = useState(() => new Set());
+  const toggle = useCallback(id => setS(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; }), []);
+  const toggleAll = useCallback(ids => setS(p => { const u = new Set(ids); return p.size === u.size && u.size > 0 ? new Set() : u; }), []);
+  const clear = useCallback(() => setS(new Set()), []);
+  return { selected: s, count: s.size, toggle, toggleAll, clear };
+}
+
+function BulkActionBar({ count, onDelete, onBrokerage, onReassign, onBillType, onClear }) {
+  if (!count) return null;
+  return h('div', { className: 'tp-bulk-bar fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#102620] text-white px-4 py-2.5 rounded-2xl shadow-xl border border-white/15 flex flex-wrap items-center gap-2 text-xs' },
+    h('span', { className: 'font-extrabold text-[#6EE7B7] pr-1' }, `${count} selected`),
+    onReassign && h('button', { type: 'button', onClick: onReassign, className: 'px-2.5 py-1 rounded-lg bg-[#116D51] hover:bg-[#0D5740] font-semibold' }, 'Auto-Map'),
+    onBrokerage && h('select', { defaultValue: '', onChange: e => { if (e.target.value !== '') { onBrokerage(Number(e.target.value)); e.target.value = ''; } }, className: 'bg-white/10 border border-white/15 rounded-lg px-2 py-1 font-semibold outline-none' },
+      h('option', { value: '', className: 'text-black' }, 'Set Dalali %'),
+      TP_CONFIG.BROK_OPTS.map(b => h('option', { key: b, value: b, className: 'text-black' }, `${b}%`))),
+    onBillType && h('select', { defaultValue: '', onChange: e => { if (e.target.value) { onBillType(e.target.value); e.target.value = ''; } }, className: 'bg-white/10 border border-white/15 rounded-lg px-2 py-1 font-semibold outline-none' },
+      h('option', { value: '', className: 'text-black' }, 'Set Mode'),
+      h('option', { value: 'BILL', className: 'text-black' }, 'BILL'),
+      h('option', { value: 'CB', className: 'text-black' }, 'CB'),
+      h('option', { value: 'ZERO', className: 'text-black' }, 'ZERO')),
+    onDelete && h('button', { type: 'button', onClick: onDelete, className: 'px-2.5 py-1 rounded-lg bg-[#B42318] hover:bg-[#911C13] font-semibold' }, 'Delete'),
+    h('button', { type: 'button', onClick: onClear, 'aria-label': 'Clear selection', className: 'p-1 text-white/70 hover:text-white' }, h(X, { className: 'w-3.5 h-3.5' })));
+}
+
+function swAct(key, label, IconComp, bg, onClick) {
+  return { key, label, icon: h(IconComp, { className: 'w-4 h-4' }), style: { background: bg }, onClick };
+}
+
+function SwipeableRow({ actions = [], onTap, children }) {
+  const [ox, setOx] = useState(0), [drag, setDrag] = useState(false), sx = useRef(0);
+  const mr = actions.length * 64;
+  return h('div', { className: 'relative overflow-hidden' },
+    actions.length > 0 && h('div', { className: 'absolute inset-y-0 right-0 flex items-stretch z-0' },
+      actions.map(a => h('button', { key: a.key, type: 'button', style: a.style, onClick: e => { e.stopPropagation(); setOx(0); a.onClick(); }, className: 'w-16 flex flex-col items-center justify-center gap-0.5 text-white text-[10px] font-bold' }, a.icon, h('span', null, a.label)))),
+    h('div', { style: { transform: `translateX(${ox}px)`, transition: drag ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' }, className: 'relative z-10',
+      onTouchStart: e => { sx.current = e.touches[0].clientX - ox; setDrag(true); },
+      onTouchMove: e => { if (drag) setOx(Math.min(0, Math.max(-mr, e.touches[0].clientX - sx.current))); },
+      onTouchEnd: () => { setDrag(false); setOx(p => (p < -mr * 0.4 ? -mr : 0)); },
+      onClick: () => { if (ox < -10) { setOx(0); return; } if (onTap) onTap(); } }, children));
+}
+
+function printDomNode(fn) {
+  const st = document.getElementById('tp-print-stage'); if (!st) return;
+  while (st.firstChild) st.removeChild(st.firstChild);
+  const c = fn(); if (c) st.appendChild(c);
+  document.body.classList.add('tp-printing');
+  const cl = () => { document.body.classList.remove('tp-printing'); while (st.firstChild) st.removeChild(st.firstChild); window.removeEventListener('afterprint', cl); };
+  window.addEventListener('afterprint', cl);
+  requestAnimationFrame(() => { try { window.print(); } catch (_) {} setTimeout(cl, 1800); });
 }
 
 // ==== MODULE: DEALS, KHATA, BANK, TALLY & MASTERS VIEWS ====
