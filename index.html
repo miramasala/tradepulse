@@ -2960,14 +2960,18 @@ function QuickEntryModal({ itemOptions = [], mode = 'SELL', editSale = null, edi
               h(UpperInput, { value: lotName, onChange: e => setLotName(e.target.value), placeholder: 'e.g. 940 - BLACK', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-semibold outline-none' })
             )
           ),
-          h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-2.5' },
+          h('div', { className: `grid grid-cols-2 ${tab === 'SELL' ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-2.5` },
             h('div', null,
               h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Weight (KG)'),
               h('input', { type: 'number', step: '0.01', required: true, value: qty, onChange: e => setQty(e.target.value), placeholder: '0', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-bold tabular-nums outline-none' })
             ),
             h('div', null,
-              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Rate ₹/KG'),
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, tab === 'SELL' ? 'Sale Rate ₹/KG' : 'Rate ₹/KG'),
               h('input', { type: 'number', step: '0.01', required: true, value: rate, onChange: e => setRate(e.target.value), placeholder: '0', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-bold tabular-nums outline-none' })
+            ),
+            tab === 'SELL' && h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Pur Rate ₹/KG'),
+              h('input', { type: 'number', step: '0.01', value: purchaseRate, onChange: e => setPurchaseRate(e.target.value), placeholder: 'Manual override', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-bold tabular-nums outline-none' })
             ),
             h('div', null,
               h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Majuri ₹'),
@@ -2983,22 +2987,16 @@ function QuickEntryModal({ itemOptions = [], mode = 'SELL', editSale = null, edi
             h('input', { type: 'number', step: '0.01', value: billAmount, onChange: e => setBillAmount(e.target.value), placeholder: String(baseVal || 0), className: 'w-full bg-[#FFF7ED] border border-[#FDBA74] rounded-xl px-3 py-1.5 font-bold tabular-nums outline-none' })
           ),
           tab === 'SELL' && h('div', { className: 'space-y-2 pt-2 border-t border-[#EFECE6]' },
-            h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end' },
-              h('div', { className: 'sm:col-span-2' },
-                h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Link Purchase Lot (Optional)'),
-                h(SaleLotSearchPicker, {
-                  sale: { item },
-                  allPurchases: enrichedPurchases,
-                  selectedLot,
-                  onClearLot: () => { setMatchedPurchaseId(''); setPurchaseRate(''); },
-                  onSelectLot: lot => { setMatchedPurchaseId(lot.id); setPurchaseRate(String(lot.rate || '')); if (!lotName && lot.lotName) setLotName(lot.lotName); },
-                  placeholder: 'Type to search or switch purchase lot…'
-                })
-              ),
-              h('div', null,
-                h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Pur Rate ₹/KG'),
-                h('input', { type: 'number', step: '0.01', value: purchaseRate, onChange: e => setPurchaseRate(e.target.value), placeholder: 'Manual override', className: 'w-full bg-white border border-[#DFDCD3] rounded-xl px-3 py-1.5 font-bold tabular-nums outline-none' })
-              )
+            h('div', null,
+              h('label', { className: 'block text-[10px] font-bold uppercase text-[#6E6D68] mb-1' }, 'Link Purchase Lot (Optional)'),
+              h(SaleLotSearchPicker, {
+                sale: { item },
+                allPurchases: enrichedPurchases,
+                selectedLot,
+                onClearLot: () => { setMatchedPurchaseId(''); setPurchaseRate(''); },
+                onSelectLot: lot => { setMatchedPurchaseId(lot.id); setPurchaseRate(String(lot.rate || '')); if (!lotName && lot.lotName) setLotName(lot.lotName); },
+                placeholder: 'Type to search or switch purchase lot…'
+              })
             )
           )
         ),
