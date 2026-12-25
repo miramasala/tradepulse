@@ -1485,15 +1485,15 @@ class AppErrorBoundary extends React.Component {
 class ModalErrorBoundary extends React.Component {
   constructor(p) { super(p); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
-  componentDidCatch(e, i) { tpDebugStore.push('MODAL_BOUNDARY', e?.message || 'Modal error', i?.componentStack?.slice(0, 180) || ''); }
+  componentDidCatch(e, i) { tpDebugStore.push('MODAL_ERR', e?.message || 'Modal error', i?.componentStack?.slice(0, 180) || ''); }
   render() {
     if (this.state.error) {
       return ReactDOM.createPortal(
         h('div', { className: 'fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4', onClick: () => this.setState({ error: null }) },
-          h('div', { className: 'bg-white border border-[#FECACA] rounded-2xl p-5 max-w-sm w-full space-y-3 shadow-2xl', onClick: e => e.stopPropagation() },
-            h('div', { className: 'font-extrabold text-sm text-[#B42318]' }, 'Modal interrupted'),
-            h('div', { className: 'text-xs text-[#57554E]' }, this.state.error.message || 'An unexpected error occurred in this dialog.'),
-            h('button', { type: 'button', onClick: () => this.setState({ error: null }), className: `w-full py-2 rounded-xl text-xs ${BTN.primary}` }, 'Dismiss')
+          h('div', { className: 'bg-white border border-[#E4E1D8] rounded-2xl p-5 max-w-sm w-full space-y-3 shadow-2xl', onClick: e => e.stopPropagation() },
+            h('div', { className: 'font-extrabold text-sm text-[#B42318]' }, 'Modal Error'),
+            h('div', { className: 'text-xs text-[#57554E]' }, this.state.error.message || 'Something went wrong in this popup.'),
+            h('button', { type: 'button', onClick: () => this.setState({ error: null }), className: `px-3.5 py-2 rounded-xl text-xs ${BTN.primary}` }, 'Close & Retry')
           )
         ),
         document.body
@@ -1503,120 +1503,241 @@ class ModalErrorBoundary extends React.Component {
   }
 }
 
-function KeyboardShortcutsModal({ open, onClose }) {
+function CommandPalette({ open, onClose, data, setTab, openReceipt, openKhata, onQuick }) {
+  const [query, setQuery] = useState('');
+  const inputRef = useRef(null);
+  useEffect(() => {
+    if (open) { setQuery(''); setTimeout(() => inputRef.current?.focus(), 40); }
+  }, [open]);
+
+  const results = useMemo(() => {
+    if (!open) return [];
+    const q = String(query || '').trim();
+    const items = [];
+    if (q) {
+      const seenParties = new Set();
+      (data?.allEnrichedSales || []).forEach(s => {
+        if (s.customer && !seenParties.has(`C|${normKey(s.customer)}`)) {
+          const sc = fuzzyScore(q, `${s.customer} ${s.mark || ''}`);
+          if (sc > 0) {
+            seenParties.add(`C|${normKey(s.customer)}`);
+            items.push({ id: `c_${s.customer}`, sc: sc + 12, group: 'Customer', title: s.customer, sub: s.mark ? `Mark: ${s.mark} • Open Khata` : 'Open Customer Khata', run: () => { openKhata('CUSTOMER', s.customer); onClose(); } });
+          }
+        }
+        const sSc = fuzzyScore(q, `${s.customer} ${s.item} ${s.lotName || ''} ${s.voucherNo || ''} ${s.mark || ''} ${fmtDate(s.date)}`);
+        if (sSc > 0) {
+          items.push({ id: `s_${s.id}`, sc: sSc, group: 'Sale', title: `${s.customer} — ${formatItemWithLot(s.item, s.lotName)}`, sub: `${fmtDate(s.date)} • ${fmtKG(s.qty)} @ ₹${s.sRate} • ${fmtINR(s.saleValue)}`, run: () => { openReceipt ? openReceipt(s.id) : setTab('DEALS'); onClose(); } });
+        }
+      });
+      (data?.allEnrichedPurchases || []).forEach(p => {
+        if (p.supplier && !seenParties.has(`S|${normKey(p.supplier)}`)) {
+          const sc = fuzzyScore(q, `${p.supplier} ${p.mark || ''}`);
+          if (sc > 0) {
+            seenParties.add(`S|${normKey(p.supplier)}`);
+            items.push({ id: `sp_${p.supplier}`, sc: sc + 10, group: 'Supplier', title: p.supplier, sub: p.mark ? `Mark: ${p.mark} • Open Khata` : 'Open Supplier Khata', run: () => { openKhata('SUPPLIER', p.supplier); onClose(); } });
+          }
+        }
+        const pSc = fuzzyScore(q, `${p.supplier} ${p.item} ${p.lotName || ''} ${p.voucherNo || ''} ${p.mark || ''}`);
+        if (pSc > 0) {
+          items.push({ id: `p_${p.id}`, sc: pSc - 2, group: 'Purchase', title: `${p.supplier} — ${formatItemWithLot(p.item, p.lotName)}`, sub: `${fmtDate(p.date)} • ${fmtKG(p.liveRemainingKg)} left @ ₹${p.rate}`, run: () => { setTab('DEALS'); onClose(); } });
+        }
+      });
+      return items.sort((a, b) => b.sc - a.sc).slice(0, 24);
+    }
+    return [
+      { id: 'n_sell', group: 'Quick Jump', title: 'Sales & Profit', sub: 'View deals, margins & lots', run: () => { setTab('DEALS'); onClose(); } },
+      { id: 'n_khata', group: 'Quick Jump', title: 'CB Cash Khata', sub: 'Customer & supplier cash ledgers', run: () => { setTab('KHATA'); onClose(); } },
+      { id: 'n_bank', group: 'Quick Jump', title: 'Cash In / Out', sub: 'Receipts, payments & expenses', run: () => { setTab('BANK'); onClose(); } },
+      { id: 'n_tally', group: 'Quick Jump', title: 'Tally & O/S', sub: 'XML / CSV imports & outstanding', run: () => { setTab('TALLY'); onClose(); } },
+      { id: 'n_masters', group: 'Quick Jump', title: 'Parties & Backup', sub: 'Settings, font size & cloud sync', run: () => { setTab('MASTERS'); onClose(); } }
+    ];
+  }, [open, query, data, openKhata, openReceipt, setTab, onClose]);
+
   if (!open) return null;
-  const shortcuts = [
-    { keys: 'Ctrl + K', action: 'Open quick search & command palette' },
-    { keys: 'Alt + N', action: 'New Sale entry' },
-    { keys: 'Alt + Z', action: 'Undo last change' },
-    { keys: 'Alt + Shift + Z', action: 'Redo change' },
-    { keys: '?', action: 'Toggle this shortcuts guide' },
-    { keys: 'Ctrl + Shift + X', action: 'Silent panic wipe (local)' }
-  ];
   return ReactDOM.createPortal(
-    h('div', { className: 'fixed inset-0 z-[9998] bg-[#141514]/55 backdrop-blur-xs flex items-center justify-center p-4', onClick: onClose },
-      h('div', { className: 'tp-modal-3d bg-white border border-[#E4E1D8] rounded-2xl p-5 max-w-md w-full space-y-3 shadow-2xl', onClick: e => e.stopPropagation() },
-        h('div', { className: 'flex items-center justify-between pb-2 border-b border-[#EFECE6]' },
-          h('span', { className: 'font-extrabold text-sm text-[#141514]' }, 'Keyboard Shortcuts'),
-          h('button', { type: 'button', onClick: onClose, 'aria-label': 'Close shortcuts', className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
+    h('div', { className: 'fixed inset-0 z-[9997] bg-black/50 backdrop-blur-xs flex items-start justify-center pt-16 p-4', onClick: onClose },
+      h('div', { className: 'tp-cmd-palette bg-white border border-[#E4E1D8] rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl', onClick: e => e.stopPropagation() },
+        h('div', { className: 'px-3.5 py-2.5 border-b border-[#EFECE6] flex items-center gap-2' },
+          h(Search, { className: 'w-4 h-4 text-[#116D51] shrink-0' }),
+          h('input', {
+            ref: inputRef,
+            type: 'text',
+            value: query,
+            onChange: e => setQuery(e.target.value),
+            placeholder: 'Search customers, suppliers, items, bills, marks…',
+            className: 'flex-1 text-xs font-semibold outline-none bg-transparent text-[#141514]'
+          }),
+          query && h('button', { type: 'button', onClick: () => setQuery(''), className: 'text-[#6E6D68] hover:text-[#141514]' }, h(X, { className: 'w-3.5 h-3.5' })),
+          h('button', { type: 'button', onClick: onClose, className: 'p-1 rounded-lg bg-[#F4F2EC]' }, h(X, { className: 'w-3.5 h-3.5' }))
         ),
-        h('div', { className: 'divide-y divide-[#F2EFE9] text-xs' },
-          shortcuts.map(s => h('div', { key: s.keys, className: 'py-2 flex items-center justify-between gap-3' },
-            h('span', { className: 'text-[#4A4945] font-medium' }, s.action),
-            h('kbd', { className: 'px-2 py-0.5 rounded-lg bg-[#F4F2EC] border border-[#DFDCD3] font-mono text-[10px] font-bold text-[#141514] shrink-0' }, s.keys)
-          ))
-        ),
-        h('button', { type: 'button', onClick: onClose, className: `w-full py-2 rounded-xl text-xs ${BTN.primary}` }, 'Got it')
+        h('div', { className: 'divide-y divide-[#F2EFE9] max-h-80 overflow-y-auto' },
+          results.length === 0
+            ? h('div', { className: 'py-8 text-center text-xs text-[#6E6D68]' }, `No matches for "${query}".`)
+            : results.map(r => h('button', {
+                key: r.id,
+                type: 'button',
+                onClick: r.run,
+                className: 'w-full text-left px-4 py-2.5 hover:bg-[#EBF5F1] flex items-center justify-between gap-3 transition-colors'
+              },
+                h('div', { className: 'min-w-0' },
+                  h('div', { className: 'text-xs font-bold text-[#141514] truncate' }, r.title),
+                  h('div', { className: 'text-[10px] text-[#6E6D68] truncate' }, r.sub)
+                ),
+                h('span', { className: 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#F4F2EC] text-[#57554E] shrink-0' }, r.group)
+              ))
+        )
       )
     ),
     document.body
   );
 }
 
-// ==== MODULE: RESTORED SHARED PRIMITIVES ====
-let _tpModalZ = 1000;
-const nextModalZ = () => (_tpModalZ += 2);
-
-function ModeBadge({ type }) {
-  const t = type === 'CB' ? 'CB' : type === 'ZERO' ? 'ZERO' : 'BILL';
-  const cls = t === 'CB'
-    ? 'bg-[#FED7AA] text-[#7C2D12] border-[#FDBA74]'
-    : t === 'ZERO'
-      ? 'bg-[#D4FF33] text-[#141514] border-[#BEF264]'
-      : 'bg-[#EBF5F1] text-[#116D51] border-[#CBE5DB]';
-  return h('span', { className: `inline-block px-1.5 py-0.2 rounded border text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${cls}` }, t);
-}
-
-function getRowModeProps(type) {
-  if (type === 'CB') return { style: { backgroundColor: '#FED7AA' }, className: 'text-[#141514]' };
-  if (type === 'ZERO') return { style: { backgroundColor: '#D4FF33' }, className: 'text-[#141514]' };
-  return { style: {}, className: '' };
-}
-
-function FuzzySelect({ value, onChange, options = [], onSelectOption, onCreateNew, placeholder = 'Type to search…' }) {
-  const [open, setOpen] = useState(false);
-  const filtered = useMemo(() => {
-    const q = String(value || '').trim();
-    if (!q) return options.slice(0, 20);
-    return options
-      .map(o => ({ o, sc: fuzzyScore(q, `${o.label} ${o.sub || ''}`) }))
-      .filter(x => x.sc > 0)
-      .sort((a, b) => b.sc - a.sc)
-      .slice(0, 20)
-      .map(x => x.o);
-  }, [value, options]);
-  const exact = options.some(o => normKey(o.label) === normKey(value));
-  return h('div', { className: 'relative' },
-    h(UpperInput, {
-      value,
-      onFocus: () => setOpen(true),
-      onBlur: () => setTimeout(() => setOpen(false), 180),
-      onChange: e => { if (onChange) onChange(e.target.value); setOpen(true); },
-      placeholder,
-      className: 'w-full bg-white border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-3 py-1.5 text-xs font-semibold outline-none'
-    }),
-    open && (filtered.length > 0 || (onCreateNew && String(value || '').trim() && !exact)) && h('div', {
-      className: 'absolute z-40 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-white border border-[#E4E1D8] rounded-xl shadow-xl divide-y divide-[#F2EFE9] text-xs'
-    },
-      filtered.map(opt => h('button', {
-        key: opt.id || opt.label,
-        type: 'button',
-        onMouseDown: e => {
-          e.preventDefault();
-          if (onChange) onChange(opt.label);
-          if (onSelectOption) onSelectOption(opt);
-          setOpen(false);
-        },
-        className: 'w-full text-left px-3 py-2 hover:bg-[#EBF5F1] flex items-center justify-between gap-2'
-      },
-        h('div', { className: 'min-w-0' },
-          h('div', { className: 'font-bold text-[#141514] truncate' }, opt.label),
-          opt.sub && h('div', { className: 'text-[10px] text-[#6E6D68] truncate' }, opt.sub)
+function KeyboardShortcutsModal({ open, onClose }) {
+  if (!open) return null;
+  const shortcuts = [
+    { keys: 'Ctrl + K', desc: 'Open global fuzzy search' },
+    { keys: 'Alt + N', desc: 'Quick new sale entry' },
+    { keys: 'Alt + Z', desc: 'Undo last ledger change' },
+    { keys: 'Alt + Shift + Z', desc: 'Redo last undone change' },
+    { keys: '?', desc: 'Open this keyboard shortcuts guide' },
+    { keys: 'Ctrl + Alt + R', desc: 'Link cloud vault endpoint' },
+    { keys: 'Ctrl + Shift + X', desc: 'Silent panic wipe (immediate)' }
+  ];
+  return ReactDOM.createPortal(
+    h('div', { className: 'fixed inset-0 z-[9998] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4', onClick: onClose },
+      h('div', { className: 'tp-modal-3d bg-white border border-[#E4E1D8] rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl text-xs', onClick: e => e.stopPropagation() },
+        h('div', { className: 'flex items-center justify-between pb-3 border-b border-[#EFECE6]' },
+          h('div', null,
+            h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Keyboard Shortcuts'),
+            h('div', { className: 'text-[11px] text-[#6E6D68]' }, 'Navigate and enter mandi deals faster')
+          ),
+          h('button', { type: 'button', onClick: onClose, 'aria-label': 'Close keyboard shortcuts', className: 'p-1.5 rounded-xl bg-[#F4F2EC]' }, h(X, { className: 'w-4 h-4' }))
         ),
-        opt.meta && h('span', { className: 'text-[10px] font-bold text-[#116D51] shrink-0' }, opt.meta)
-      )),
-      onCreateNew && String(value || '').trim() && !exact && h('button', {
-        type: 'button',
-        onMouseDown: e => {
-          e.preventDefault();
-          const nm = String(value).trim().toUpperCase();
-          onCreateNew(nm);
-          if (onChange) onChange(nm);
-          setOpen(false);
-        },
-        className: 'w-full text-left px-3 py-2 bg-[#EBF5F1] text-[#116D51] font-bold hover:bg-[#D1FAE5]'
-      }, `+ Add "${String(value).trim().toUpperCase()}"`)
+        h('div', { className: 'divide-y divide-[#F2EFE9]' },
+          shortcuts.map(s => h('div', { key: s.keys, className: 'py-2.5 flex items-center justify-between gap-3' },
+            h('span', { className: 'font-semibold text-[#4A4945]' }, s.desc),
+            h('kbd', { className: 'px-2.5 py-1 rounded-lg bg-[#F4F2EC] border border-[#DFDCD3] font-mono text-[11px] font-bold text-[#102620] whitespace-nowrap shrink-0' }, s.keys)
+          ))
+        ),
+        h('div', { className: 'flex justify-end pt-2 border-t border-[#EFECE6]' },
+          h('button', { type: 'button', onClick: onClose, className: `px-4 py-2 rounded-xl text-xs ${BTN.primary}` }, 'Got it')
+        )
+      )
+    ),
+    document.body
+  );
+}
+
+const FONT_PX_STEPS = [13, 14, 15, 16, 17, 18, 19, 20];
+function FontSizeSlider({ fontPx = 16, onChange }) {
+  const activeIdx = Math.max(0, FONT_PX_STEPS.indexOf(fontPx));
+  return h('div', { className: 'rounded-2xl bg-[#F4F2EC] border border-[#E4E1D8] p-3.5 space-y-2.5' },
+    h('div', { className: 'flex items-center justify-between' },
+      h('span', { className: 'text-xs font-bold text-[#141514]' }, 'Font size'),
+      h('span', { className: 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white border border-[#DFDCD3] text-[#116D51] tabular-nums' }, `${fontPx}px`)
+    ),
+    h('div', { className: 'flex items-center gap-3' },
+      h('button', { type: 'button', onClick: () => onChange(FONT_PX_STEPS[Math.max(0, activeIdx - 1)]), 'aria-label': 'Decrease font size', className: 'text-xs font-extrabold text-[#141514] hover:text-[#116D51] px-1' }, 'A'),
+      h('div', { className: 'relative flex-1 flex items-center justify-between h-6' },
+        h('div', { className: 'absolute inset-x-0 h-[2px] bg-[#9E9C95]/60 rounded-full pointer-events-none' }),
+        FONT_PX_STEPS.map((px, idx) => {
+          const active = px === fontPx;
+          return h('button', {
+            key: px,
+            type: 'button',
+            onClick: () => onChange(px),
+            title: `${px}px`,
+            'aria-label': `Set font size to ${px}px`,
+            className: 'relative z-10 w-6 h-6 flex items-center justify-center group'
+          },
+            h('span', {
+              className: `rounded-full transition-all duration-200 ${active ? 'w-3.5 h-3.5 bg-[#0B57D0] ring-4 ring-[#0B57D0]/20 scale-110' : 'w-2 h-2 bg-[#4A4945] group-hover:bg-[#116D51] group-hover:scale-125'}`
+            })
+          );
+        })
+      ),
+      h('button', { type: 'button', onClick: () => onChange(FONT_PX_STEPS[Math.min(FONT_PX_STEPS.length - 1, activeIdx + 1)]), 'aria-label': 'Increase font size', className: 'text-xl font-extrabold text-[#141514] hover:text-[#116D51] px-1 leading-none' }, 'A')
     )
   );
 }
 
-function DataTable({ columns = [], rows = [], emptyText = 'No records found.', rowProps, expandedRowId = null, renderExpandedRow, card, swipe }) {
+function DataTable({ columns = [], rows = [], emptyText = 'No records found.', rowProps, expandedRowId = null, renderExpandedRow, card, swipe, searchable = true, searchPlaceholder = 'Fuzzy search this table…' }) {
   const desk = useIsDesktop();
   const [limit, setLimit] = useState(50);
-  const shown = rows.slice(0, limit);
+  const [tableQ, setTableQ] = useState('');
+  const [sortCol, setSortCol] = useState(null);
+  const [sortDir, setSortDir] = useState('ASC');
+
+  const processedRows = useMemo(() => {
+    let list = Array.isArray(rows) ? rows : [];
+    const q = String(tableQ || '').trim();
+    if (q) {
+      list = list
+        .map(row => {
+          const hay = Object.values(row || {})
+            .filter(v => v !== null && v !== undefined && typeof v !== 'object')
+            .join(' ');
+          const sc = fuzzyScore(q, hay);
+          return sc > 0 ? { row, sc } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.sc - a.sc)
+        .map(x => x.row);
+    }
+    if (sortCol) {
+      const colDef = columns.find(c => c.key === sortCol);
+      const getVal = row => {
+        if (colDef && typeof colDef.sortValue === 'function') return colDef.sortValue(row);
+        const keyMap = {
+          date: row.date, party: row.customer || row.supplier || row.party,
+          sup: row.supplier, item: row.item, billNo: row.voucherNo || row.billNo,
+          kind: row.kind, amt: row.pendingAmount ?? row.amount,
+          qty: row.qty ?? row.totalQty, rate: row.rate ?? row.sRate,
+          qtyRate: row.saleValue ?? row.totalCost, profit: row.totalProfit ?? row.profit,
+          stock: row.liveRemainingKg, rev: row.rev, dalali: row.dalali, deals: row.deals,
+          cat: row.category || row.note, mode: row.type
+        };
+        return keyMap[sortCol] ?? row[sortCol] ?? '';
+      };
+      const mult = sortDir === 'ASC' ? 1 : -1;
+      list = [...list].sort((a, b) => {
+        const va = getVal(a), vb = getVal(b);
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * mult;
+        const na = Number(va), nb = Number(vb);
+        if (va !== '' && vb !== '' && !Number.isNaN(na) && !Number.isNaN(nb)) return (na - nb) * mult;
+        return String(va || '').localeCompare(String(vb || '')) * mult;
+      });
+    }
+    return list;
+  }, [rows, tableQ, sortCol, sortDir, columns]);
+
+  const shown = processedRows.slice(0, limit);
+  const toggleSort = key => {
+    if (!key || key === 'sel' || key === 'act' || key === 'del') return;
+    if (sortCol === key) setSortDir(d => (d === 'ASC' ? 'DESC' : 'ASC'));
+    else { setSortCol(key); setSortDir('ASC'); }
+  };
+
+  const searchBar = searchable && rows.length > 0 && h('div', { className: 'flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#FAF9F6] border-b border-[#E4E1D8]' },
+    h('div', { className: 'flex items-center gap-1.5 bg-white border border-[#DFDCD3] focus-within:border-[#116D51] rounded-xl px-2.5 py-1 flex-1 min-w-[180px] max-w-sm' },
+      h(Search, { className: 'w-3.5 h-3.5 text-[#116D51] shrink-0' }),
+      h('input', {
+        type: 'text',
+        value: tableQ,
+        onChange: e => { setTableQ(e.target.value); setLimit(50); },
+        placeholder: searchPlaceholder,
+        className: 'w-full text-xs font-semibold outline-none bg-transparent text-[#141514]'
+      }),
+      tableQ && h('button', { type: 'button', onClick: () => setTableQ(''), 'aria-label': 'Clear table search', className: 'text-[#6E6D68] hover:text-[#141514]' }, h(X, { className: 'w-3.5 h-3.5' }))
+    ),
+    h('div', { className: 'text-[10px] font-bold text-[#6E6D68] tabular-nums' },
+      tableQ ? `${processedRows.length} match${processedRows.length === 1 ? '' : 'es'} of ${rows.length}` : `${rows.length} row${rows.length === 1 ? '' : 's'}`
+    )
+  );
 
   if (!desk && card) {
     return h('div', { className: 'space-y-2.5' },
+      searchable && rows.length > 0 && h('div', { className: 'rounded-2xl overflow-hidden border border-[#E4E1D8]' }, searchBar),
       shown.length === 0
         ? h('div', { className: 'py-10 text-center text-xs text-[#6E6D68] bg-white rounded-2xl border border-[#E4E1D8]' }, emptyText)
         : shown.map((row, idx) => {
@@ -1630,14 +1751,28 @@ function DataTable({ columns = [], rows = [], emptyText = 'No records found.', r
               swipe ? h(SwipeableRow, { actions: swipe(row, idx) }, inner) : inner
             );
           }),
-      rows.length > limit && h('button', { type: 'button', onClick: () => setLimit(l => l + 50), className: `w-full py-2.5 rounded-xl text-xs ${BTN.ghost}` }, `Show More (${rows.length - limit} remaining)`)
+      processedRows.length > limit && h('button', { type: 'button', onClick: () => setLimit(l => l + 50), className: `w-full py-2.5 rounded-xl text-xs ${BTN.ghost}` }, `Show More (${processedRows.length - limit} remaining)`)
     );
   }
 
   return h('div', { className: 'tp-table-scroll overflow-x-auto rounded-2xl border border-[#E4E1D8] bg-white' },
+    searchBar,
     h('table', { className: 'w-full text-left text-xs tabular-nums' },
       h('thead', { className: 'bg-[#FAF9F6] border-b border-[#E4E1D8] text-[#6E6D68] uppercase text-[10px] tracking-wider sticky top-0 z-10' },
-        h('tr', null, columns.map(c => h('th', { key: c.key, className: `py-2.5 px-3 font-semibold whitespace-nowrap ${c.align === 'right' ? 'text-right' : ''}` }, c.header)))
+        h('tr', null, columns.map(c => {
+          const canSort = c.key && c.key !== 'sel' && c.key !== 'act' && c.key !== 'del';
+          const isSorted = sortCol === c.key;
+          return h('th', {
+            key: c.key,
+            onClick: () => canSort && toggleSort(c.key),
+            className: `py-2.5 px-3 font-semibold whitespace-nowrap select-none ${canSort ? 'cursor-pointer hover:text-[#116D51]' : ''} ${c.align === 'right' ? 'text-right' : ''}`
+          },
+            h('span', { className: 'inline-flex items-center gap-1' },
+              c.header,
+              canSort && h('span', { className: `text-[9px] ${isSorted ? 'text-[#116D51]' : 'opacity-30'}` }, isSorted ? (sortDir === 'ASC' ? '↑' : '↓') : '↕')
+            )
+          );
+        }))
       ),
       h('tbody', { className: 'divide-y divide-[#F2EFE9]' },
         shown.length === 0
@@ -1656,11 +1791,11 @@ function DataTable({ columns = [], rows = [], emptyText = 'No records found.', r
             })
       )
     ),
-    rows.length > limit && h('div', { className: 'p-2.5 border-t border-[#EFECE6] flex items-center justify-between text-xs bg-[#FAF9F6]' },
-      h('span', { className: 'text-[#6E6D68]' }, `Showing ${shown.length} of ${rows.length}`),
+    processedRows.length > limit && h('div', { className: 'p-2.5 border-t border-[#EFECE6] flex items-center justify-between text-xs bg-[#FAF9F6]' },
+      h('span', { className: 'text-[#6E6D68]' }, `Showing ${shown.length} of ${processedRows.length}`),
       h('div', { className: 'flex gap-2' },
         h('button', { type: 'button', onClick: () => setLimit(l => l + 50), className: `px-3 py-1 rounded-lg text-[11px] ${BTN.ghost}` }, 'Load 50 More'),
-        h('button', { type: 'button', onClick: () => setLimit(rows.length), className: `px-3 py-1 rounded-lg text-[11px] ${BTN.ghost}` }, 'Show All')
+        h('button', { type: 'button', onClick: () => setLimit(processedRows.length), className: `px-3 py-1 rounded-lg text-[11px] ${BTN.ghost}` }, 'Show All')
       )
     )
   );
@@ -1867,11 +2002,11 @@ function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase,
   const saleBulk = useBulkSelect(), purBulk = useBulkSelect();
 
   const filteredSales = useMemo(() => {
-    const qn = normKey(q);
+    const qn = String(q || '').trim();
     const list = data.enrichedSales.filter(s => {
       if (modeFilter !== 'ALL' && s.effType !== modeFilter) return false;
       if (!qn) return true;
-      return normKey(s.customer).includes(qn) || normKey(s.item).includes(qn) || normKey(s.lotName).includes(qn) || normKey(s.voucherNo).includes(qn) || normKey(s.supplier).includes(qn) || normKey(s.mark).includes(qn);
+      return fuzzyScore(qn, `${s.customer} ${s.item} ${s.lotName || ''} ${s.voucherNo || ''} ${s.supplier || ''} ${s.mark || ''} ${fmtDate(s.date)} ${s.sRate} ${s.qty}`) > 0;
     });
     const d = sortDir === 'ASC' ? 1 : -1;
     return list.sort((a, b) => {
@@ -1883,11 +2018,11 @@ function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase,
   }, [data.enrichedSales, q, modeFilter, sortBy, sortDir]);
 
   const filteredPurchases = useMemo(() => {
-    const qn = normKey(q);
+    const qn = String(q || '').trim();
     return data.enrichedPurchases.filter(p => {
       if (modeFilter !== 'ALL' && p.effType !== modeFilter) return false;
       if (!qn) return true;
-      return normKey(p.supplier).includes(qn) || normKey(p.item).includes(qn) || normKey(p.lotName).includes(qn) || normKey(p.voucherNo).includes(qn) || normKey(p.mark).includes(qn);
+      return fuzzyScore(qn, `${p.supplier} ${p.item} ${p.lotName || ''} ${p.voucherNo || ''} ${p.mark || ''} ${fmtDate(p.date)} ${p.rate} ${p.totalQty}`) > 0;
     });
   }, [data.enrichedPurchases, q, modeFilter]);
 
@@ -2024,11 +2159,11 @@ function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase,
           ),
           h('label', { className: 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4A4945]' },
             h('span', null, 'Dalali %:'),
-            h('input', {
-              type: 'number', step: '0.05', defaultValue: s.brokPct ?? 1,
-              onBlur: e => onBulkSales([s.id], { brokeragePct: nn(e.target.value) }),
-              className: 'w-16 bg-[#FAF9F6] border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-2 py-1.5 text-xs font-bold tabular-nums outline-none'
-            })
+            h('select', {
+              value: s.brokPct,
+              onChange: e => onBulkSales([s.id], { brokeragePct: Number(e.target.value) }),
+              className: 'bg-[#FAF9F6] border border-[#DFDCD3] focus:border-[#116D51] rounded-xl px-2 py-1.5 text-xs font-bold outline-none'
+            }, TP_CONFIG.BROK_OPTS.map(b => h('option', { key: b, value: b }, `${b}%`)))
           )
         )
       )
@@ -2037,130 +2172,241 @@ function UnifiedDealsView({ data, subTab, setSubTab, onEditSale, onEditPurchase,
 
   const renderExpandedPurRow = useCallback(p => {
     const dispatches = (data.allEnrichedSales || []).filter(s => s.matchedPurchaseId === p.id);
-    return h('div', { className: 'space-y-2 text-xs' },
-      h('div', { className: 'flex items-center justify-between' },
-        h('span', { className: 'font-bold text-[#102620]' }, `Linked Dispatches from ${p.supplier} (${fmtKG(p.soldQty)} sold • ${fmtKG(p.liveRemainingKg)} left)`),
-        h('button', { type: 'button', onClick: () => setExpandedPurId(null), className: 'text-[11px] text-[#6E6D68] hover:text-[#141514]' }, 'Close')
+    return h('div', { className: 'p-3.5 rounded-2xl bg-white border border-[#DCE5E1] shadow-xs space-y-2 text-xs tp-page-in' },
+      h('div', { className: 'flex items-center justify-between pb-2 border-b border-[#EFECE6]' },
+        h('div', { className: 'font-extrabold text-[#102620]' }, `Linked Dispatches for ${formatItemWithLot(p.item, p.lotName)} (${dispatches.length})`),
+        h('button', { type: 'button', onClick: () => setExpandedPurId(null), className: 'text-[11px] font-semibold text-[#6E6D68] hover:text-[#141514]' }, 'Close ✕')
       ),
       dispatches.length === 0
-        ? h('div', { className: 'text-[#6E6D68]' }, 'No sales linked to this purchase lot yet.')
-        : h('div', { className: 'divide-y divide-[#E4E1D8] bg-white rounded-xl border border-[#E4E1D8]' },
-            dispatches.map(d => h('div', { key: d.id, className: 'px-3 py-2 flex items-center justify-between gap-2 tabular-nums' },
-              h('span', { className: 'font-semibold text-[#141514]' }, `${fmtDate(d.date)} • ${d.customer} (${fmtKG(d.qty)} @ ₹${d.sRate})`),
-              h('span', { className: `font-bold ${d.totalProfit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, `P/L ${fmtINR(d.totalProfit)}`)
+        ? h('div', { className: 'text-[#6E6D68] py-2' }, 'No sales linked to this lot yet.')
+        : h('div', { className: 'divide-y divide-[#F2EFE9]' },
+            dispatches.map(d => h('div', { key: d.id, className: 'py-1.5 flex items-center justify-between gap-2' },
+              h('div', { className: 'min-w-0 truncate' }, h('span', { className: 'font-bold text-[#141514]' }, d.customer), ` · ${fmtDate(d.date)} · ${fmtKG(d.qty)} @ ₹${d.sRate}`),
+              h('span', { className: `font-extrabold shrink-0 ${d.totalProfit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, `P/L ${fmtINR(d.totalProfit)}`)
             ))
           )
     );
   }, [data.allEnrichedSales]);
 
+  const openStockLots = useMemo(() => (data.enrichedPurchases || []).filter(p => p.liveRemainingKg > 0.01), [data.enrichedPurchases]);
+
   return h('div', { className: 'space-y-4 tp-page-in' },
     h('div', { className: 'flex flex-wrap items-center justify-between gap-2.5' },
       h(JellySegmentedBar, {
         items: [
-          { id: 'SALES', label: `Sales (${data.enrichedSales.length})` },
-          { id: 'PURCHASES', label: `Purchases (${data.enrichedPurchases.length})` },
-          { id: 'STOCK', label: `Stock (${data.openLotCount})` },
+          { id: 'SALES', label: `Sales (${filteredSales.length})` },
+          { id: 'PURCHASES', label: `Purchases (${filteredPurchases.length})` },
+          { id: 'STOCK', label: `Stock (${openStockLots.length})` },
           { id: 'PROFIT', label: 'Profit' },
           { id: 'PARTIES', label: 'Party P&L' }
         ],
-        value: subTab, onChange: setSubTab
+        value: subTab,
+        onChange: setSubTab
       }),
       h('div', { className: 'flex flex-wrap items-center gap-2' },
-        searchOpen || q
-          ? h('div', { className: 'relative flex items-center' },
-              h(Search, { className: 'w-3.5 h-3.5 text-[#6E6D68] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none' }),
-              h('input', {
-                ref: searchInputRef,
-                type: 'text',
-                value: q,
-                onChange: e => setQ(e.target.value),
-                onBlur: () => { if (!q) setSearchOpen(false); },
-                onKeyDown: e => { if (e.key === 'Escape') { setQ(''); setSearchOpen(false); } },
-                placeholder: 'Filter party, item, mark…',
-                className: 'bg-white border border-[#116D51] rounded-xl pl-8 pr-7 py-1.5 text-xs font-medium outline-none w-48 sm:w-56 transition-all'
-              }),
-              h('button', {
-                type: 'button',
-                onClick: () => { setQ(''); setSearchOpen(false); },
-                title: 'Clear & close search',
-                className: 'absolute right-2 top-1/2 -translate-y-1/2 text-[#6E6D68] hover:text-[#141514]'
-              }, h(X, { className: 'w-3.5 h-3.5' }))
-            )
-          : h('button', {
-              type: 'button',
-              onClick: () => { setSearchOpen(true); setTimeout(() => searchInputRef.current?.focus(), 20); },
-              title: 'Search deals',
-              'aria-label': 'Open search',
-              className: `p-2 rounded-xl text-xs flex items-center justify-center ${BTN.ghost}`
-            }, h(Search, { className: 'w-3.5 h-3.5' })),
-        (subTab === 'SALES' || subTab === 'PURCHASES') && h('select', { value: modeFilter, onChange: e => setModeFilter(e.target.value), className: 'bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none' },
-          h('option', { value: 'ALL' }, 'All Modes'),
-          h('option', { value: 'BILL' }, 'BILL'),
-          h('option', { value: 'CB' }, 'CB (Orange)'),
-          h('option', { value: 'ZERO' }, 'ZERO (Green)')
+        (subTab === 'SALES' || subTab === 'PURCHASES') && h(React.Fragment, null,
+          searchOpen
+            ? h('div', { className: 'flex items-center gap-1 bg-white border border-[#116D51] rounded-xl px-2.5 py-1' },
+                h(Search, { className: 'w-3.5 h-3.5 text-[#116D51]' }),
+                h('input', {
+                  ref: searchInputRef,
+                  type: 'text',
+                  value: q,
+                  onChange: e => setQ(e.target.value),
+                  placeholder: 'Search party, item, mark…',
+                  className: 'w-36 sm:w-48 text-xs font-semibold outline-none bg-transparent'
+                }),
+                h('button', { type: 'button', onClick: () => { setQ(''); setSearchOpen(false); }, className: 'text-[#6E6D68] hover:text-[#141514]' }, h(X, { className: 'w-3.5 h-3.5' }))
+              )
+            : h('button', { type: 'button', onClick: () => { setSearchOpen(true); setTimeout(() => searchInputRef.current?.focus(), 40); }, className: `p-1.5 rounded-xl ${BTN.ghost}`, title: 'Search deals' }, h(Search, { className: 'w-3.5 h-3.5' })),
+          h('select', { value: modeFilter, onChange: e => setModeFilter(e.target.value), className: 'bg-white border border-[#DFDCD3] rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none' },
+            h('option', { value: 'ALL' }, 'All Modes'),
+            h('option', { value: 'BILL' }, 'BILL'),
+            h('option', { value: 'CB' }, 'CB'),
+            h('option', { value: 'ZERO' }, 'ZERO')
+          )
         ),
+        subTab === 'SALES' && h('button', { type: 'button', onClick: () => setSortDir(d => (d === 'DESC' ? 'ASC' : 'DESC')), className: `px-2.5 py-1.5 rounded-xl text-xs ${BTN.ghost}` }, sortDir === 'DESC' ? 'Newest ↓' : 'Oldest ↑'),
         data.unmatchedCount > 0 && h('button', { type: 'button', onClick: onAutoMatch, className: `px-3 py-1.5 rounded-xl text-xs ${BTN.amber}` }, `Auto-Link (${data.unmatchedCount})`),
         h('button', { type: 'button', onClick: () => onQuick(subTab === 'PURCHASES' ? 'BUY' : 'SELL'), className: `px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1 ${BTN.primary}` }, h(Plus, { className: 'w-3.5 h-3.5' }), subTab === 'PURCHASES' ? 'Purchase' : 'Sale')
       )
     ),
     subTab === 'SALES' && h(DataTable, {
       columns: saleCols,
-      card: saleCard,
-      swipe: s => [swAct('retailSalesReceipt', 'RetailSalesReceipt', Printer, '#102620', () => onOpenReceipt(s.id)), swAct('kasar', 'Kasar', ArrowLeftRight, '#92400E', () => onOpenKasarReturn(s)), swAct('edit', 'Edit', Edit3, '#116D51', () => onEditSale(s)), swAct('del', 'Delete', Trash2, '#B42318', () => onDeleteSale(s.id))],
       rows: filteredSales,
-      emptyText: 'No sale rows match your filter.',
+      emptyText: 'No sales found.',
       expandedRowId: expandedSaleId,
       renderExpandedRow: renderExpandedSaleRow,
-      rowProps: s => {
-        const isSel = expandedSaleId === s.id;
-        const mp = getRowModeProps(s.effType);
-        return {
-          style: mp.style,
-          className: `cursor-pointer ${isSel ? 'ring-2 ring-inset ring-[#116D51]/50' : ''} ${mp.className}`,
-          onClick: e => {
-            if (e.target?.closest?.('button, input, select, a, label')) return;
-            setExpandedSaleId(p => (p === s.id ? null : s.id));
-          }
-        };
-      }
+      rowProps: s => ({
+        ...getRowModeProps(s.effType),
+        onClick: e => { if (!e.target.closest('button,input,select,label')) setExpandedSaleId(prev => (prev === s.id ? null : s.id)); },
+        className: `${getRowModeProps(s.effType).className} cursor-pointer`
+      }),
+      card: saleCard,
+      swipe: s => [
+        swAct('edit', 'Edit', Edit3, '#116D51', () => onEditSale(s)),
+        swAct('del', 'Delete', Trash2, '#B42318', () => onDeleteSale(s.id))
+      ]
     }),
     subTab === 'PURCHASES' && h(DataTable, {
       columns: purCols,
-      card: purCard,
-      swipe: p => [swAct('edit', 'Edit', Edit3, '#116D51', () => onEditPurchase(p)), swAct('del', 'Delete', Trash2, '#B42318', () => onDeletePurchase(p.id))],
       rows: filteredPurchases,
-      emptyText: 'No purchase lots match your filter.',
+      emptyText: 'No purchase lots found.',
       expandedRowId: expandedPurId,
       renderExpandedRow: renderExpandedPurRow,
-      rowProps: p => {
-        const isSel = expandedPurId === p.id;
-        const mp = getRowModeProps(p.effType);
-        return {
-          style: mp.style,
-          className: `cursor-pointer ${isSel ? 'ring-2 ring-inset ring-[#116D51]/50' : ''} ${mp.className}`,
-          onClick: e => {
-            if (e.target?.closest?.('button, input, select, a, label')) return;
-            setExpandedPurId(prev => (prev === p.id ? null : p.id));
-          }
-        };
-      }
+      rowProps: p => getRowModeProps(p.effType),
+      card: purCard,
+      swipe: p => [
+        swAct('edit', 'Edit', Edit3, '#116D51', () => onEditPurchase(p)),
+        swAct('del', 'Delete', Trash2, '#B42318', () => onDeletePurchase(p.id))
+      ]
     }),
-    subTab === 'STOCK' && h('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 tabular-nums' },
-      data.enrichedPurchases.filter(p => p.liveRemainingKg > 0.01).map(p => h('div', { key: p.id, className: 'tp-card border border-[#E4E1D8] rounded-2xl p-4 space-y-2' },
-        h('div', { className: 'flex items-center justify-between gap-2' }, h('div', { className: 'font-extrabold text-sm text-[#141514] truncate' }, formatItemWithLot(p.item, p.lotName)), h('span', { className: 'px-2 py-0.5 rounded-full bg-[#EBF5F1] text-[#116D51] text-[10px] font-bold shrink-0' }, `₹${p.rate}/kg`)),
-        h('div', { className: 'text-xs text-[#6E6D68]' }, `${p.supplier} • ${fmtDate(p.date)}`),
-        h('div', { className: 'flex items-center justify-between pt-2 border-t border-[#EFECE6] text-xs' }, h('span', { className: 'font-bold text-[#102620]' }, `${fmtKG(p.liveRemainingKg)} left`), h('span', { className: 'font-extrabold text-[#116D51]' }, fmtINR(p.stockValue)))
-      ))
-    ),
-    subTab === 'PROFIT' && h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-4 tabular-nums' },
-      h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs' },
-        h('div', { className: 'p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E4E1D8]' }, h('div', { className: 'text-[10px] font-bold text-[#6E6D68] uppercase' }, 'Spread Profit'), h('div', { className: 'text-base font-extrabold text-[#141514] mt-0.5' }, fmtINR(data.spreadProfit))),
-        h('div', { className: 'p-3.5 rounded-xl bg-[#EBF5F1] border border-[#CBE5DB]' }, h('div', { className: 'text-[10px] font-bold text-[#116D51] uppercase' }, 'Dalali Earned'), h('div', { className: 'text-base font-extrabold text-[#116D51] mt-0.5' }, fmtINR(data.totalBrokerage))),
-        h('div', { className: 'p-3.5 rounded-xl bg-[#FEF3C7]/60 border border-[#FDE68A]' }, h('div', { className: 'text-[10px] font-bold text-[#92400E] uppercase' }, 'Kasar Deducted'), h('div', { className: 'text-base font-extrabold text-[#92400E] mt-0.5' }, fmtINR(data.totalKasar))),
-        h('div', { className: 'p-3.5 rounded-xl bg-[#102620] text-white' }, h('div', { className: 'text-[10px] font-bold text-[#A7F3D0] uppercase' }, 'Net Trading Profit'), h('div', { className: 'text-base font-extrabold mt-0.5' }, fmtINR(data.netProfit)))
-      ),
-      h(MonthlyProfitChart, { sales: data.enrichedSales, height: 110 })
-    ),
+    subTab === 'STOCK' && h(DataTable, {
+      columns: purCols,
+      rows: openStockLots,
+      emptyText: 'All godown stock is sold out!',
+      expandedRowId: expandedPurId,
+      renderExpandedRow: renderExpandedPurRow,
+      rowProps: p => getRowModeProps(p.effType),
+      card: purCard
+    }),
+    subTab === 'PROFIT' && (() => {
+      const matched = data.enrichedSales.filter(s => !s.needsLotMap);
+      const totalRev = r2(data.enrichedSales.reduce((a, s) => a + nn(s.baseSaleValue), 0));
+      const matchedRev = r2(matched.reduce((a, s) => a + nn(s.baseSaleValue), 0));
+      const totalKg = r2(matched.reduce((a, s) => a + nn(s.qty), 0));
+      const marginPct = matchedRev > 0 ? r2((data.netProfit / matchedRev) * 100) : 0;
+      const profitPerKg = totalKg > 0 ? r2(data.netProfit / totalKg) : 0;
+      const linkPct = data.enrichedSales.length > 0 ? Math.round((matched.length / data.enrichedSales.length) * 100) : 0;
+      const realized = data.profitIntegrity?.realizedCashProfit ?? data.netProfit;
+      const trapped = data.profitIntegrity?.profitTrappedInCb ?? 0;
+
+      const byMode = ['BILL', 'CB', 'ZERO'].map(m => {
+        const rows = matched.filter(s => s.effType === m);
+        return {
+          mode: m,
+          deals: rows.length,
+          rev: r2(rows.reduce((a, s) => a + nn(s.baseSaleValue), 0)),
+          dalali: r2(rows.reduce((a, s) => a + nn(s.brokerage), 0)),
+          kasar: r2(rows.reduce((a, s) => a + nn(s.kasarDeduction), 0)),
+          profit: r2(rows.reduce((a, s) => a + num(s.totalProfit), 0))
+        };
+      });
+
+      const itemMap = new Map();
+      matched.forEach(s => {
+        const k = normKey(s.item);
+        if (!k) return;
+        const cur = itemMap.get(k) || { item: s.item, deals: 0, kg: 0, rev: 0, spread: 0, dalali: 0, profit: 0 };
+        cur.deals += 1; cur.kg = r2(cur.kg + nn(s.qty)); cur.rev = r2(cur.rev + nn(s.baseSaleValue));
+        cur.spread = r2(cur.spread + num(s.spread)); cur.dalali = r2(cur.dalali + nn(s.brokerage));
+        cur.profit = r2(cur.profit + num(s.totalProfit));
+        itemMap.set(k, cur);
+      });
+      const itemRows = [...itemMap.values()].sort((a, b) => b.profit - a.profit);
+      const maxItemP = Math.max(1, ...itemRows.map(x => Math.abs(x.profit)));
+
+      const topWins = [...matched].sort((a, b) => b.totalProfit - a.totalProfit).slice(0, 5);
+      const lossDeals = [...matched].filter(s => s.totalProfit < 0).sort((a, b) => a.totalProfit - b.totalProfit).slice(0, 5);
+
+      return h('div', { className: 'space-y-4 tabular-nums' },
+        // Core KPIs + Efficiency Row
+        h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs' },
+          h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-3.5' }, h('div', { className: 'text-[10px] font-bold text-[#6E6D68] uppercase' }, 'Spread Profit'), h('div', { className: 'text-base font-extrabold text-[#141514] mt-0.5' }, fmtINR(data.spreadProfit)), h('div', { className: 'text-[10px] text-[#6E6D68] mt-0.5' }, `On ${fmtCompact(matchedRev)} linked`)),
+          h('div', { className: 'tp-card border border-[#CBE5DB] rounded-2xl p-3.5 bg-[#EBF5F1]/60' }, h('div', { className: 'text-[10px] font-bold text-[#116D51] uppercase' }, 'Dalali Earned'), h('div', { className: 'text-base font-extrabold text-[#116D51] mt-0.5' }, fmtINR(data.totalBrokerage)), h('div', { className: 'text-[10px] text-[#116D51]/80 mt-0.5' }, `${matched.length} linked deals`)),
+          h('div', { className: 'tp-card border border-[#FDE68A] rounded-2xl p-3.5 bg-[#FEF3C7]/40' }, h('div', { className: 'text-[10px] font-bold text-[#92400E] uppercase' }, 'Kasar Deducted'), h('div', { className: 'text-base font-extrabold text-[#92400E] mt-0.5' }, fmtINR(data.totalKasar)), h('div', { className: 'text-[10px] text-[#92400E]/80 mt-0.5' }, `${lossDeals.length} loss deal(s)`)),
+          h('div', { className: 'rounded-2xl p-3.5 bg-gradient-to-br from-[#091C17] via-[#102620] to-[#116D51] text-white shadow-md' }, h('div', { className: 'text-[10px] font-bold text-[#A7F3D0] uppercase' }, 'Net Trading Profit'), h('div', { className: 'text-base font-extrabold mt-0.5' }, fmtINR(data.netProfit)), h('div', { className: 'text-[10px] text-[#A7F3D0] mt-0.5' }, `${marginPct}% net margin · ₹${profitPerKg}/kg`))
+        ),
+
+        // Integrity & Coverage Strip
+        h('div', { className: 'grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs' },
+          h('div', { className: 'tp-card border rounded-2xl p-3' }, h('div', { className: 'text-[10px] font-bold text-[#6E6D68] uppercase' }, 'Realized Cash Profit'), h('div', { className: 'text-sm font-extrabold text-[#116D51] mt-0.5' }, fmtINR(realized))),
+          h('div', { className: 'tp-card border rounded-2xl p-3' }, h('div', { className: 'text-[10px] font-bold text-[#6E6D68] uppercase' }, 'Trapped in CB'), h('div', { className: 'text-sm font-extrabold text-[#92400E] mt-0.5' }, fmtINR(trapped))),
+          h('div', { className: 'tp-card border rounded-2xl p-3' }, h('div', { className: 'text-[10px] font-bold text-[#6E6D68] uppercase' }, 'Total Turnover'), h('div', { className: 'text-sm font-extrabold text-[#141514] mt-0.5' }, fmtINR(totalRev))),
+          h('div', { className: 'tp-card border rounded-2xl p-3' }, h('div', { className: 'text-[10px] font-bold text-[#6E6D68] uppercase' }, 'Lots Linked Coverage'), h('div', { className: 'text-sm font-extrabold text-[#102620] mt-0.5' }, `${linkPct}% (${matched.length}/${data.enrichedSales.length})`))
+        ),
+
+        // Monthly Trend Chart
+        h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-2' },
+          h('div', { className: 'font-extrabold text-sm text-[#102620]' }, 'Monthly Profit Trend'),
+          h(MonthlyProfitChart, { sales: data.enrichedSales, height: 120 })
+        ),
+
+        // Mode Breakdown Table
+        h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3 text-xs overflow-x-auto' },
+          h('div', { className: 'font-extrabold text-sm text-[#102620]' }, 'Profit Breakdown by Mode (BILL / CB / ZERO)'),
+          h('table', { className: 'w-full text-left' },
+            h('thead', { className: 'text-[10px] uppercase text-[#6E6D68] border-b border-black/10' },
+              h('tr', null, h('th', { className: 'py-2 pr-3' }, 'Mode'), h('th', { className: 'py-2 px-2 text-right' }, 'Deals'), h('th', { className: 'py-2 px-2 text-right' }, 'Turnover'), h('th', { className: 'py-2 px-2 text-right' }, 'Dalali'), h('th', { className: 'py-2 px-2 text-right' }, 'Kasar'), h('th', { className: 'py-2 pl-2 text-right' }, 'Net Profit'))
+            ),
+            h('tbody', { className: 'divide-y divide-black/5' },
+              byMode.map(m => h('tr', { key: m.mode },
+                h('td', { className: 'py-2.5 pr-3' }, h(ModeBadge, { type: m.mode })),
+                h('td', { className: 'py-2.5 px-2 text-right font-semibold' }, m.deals),
+                h('td', { className: 'py-2.5 px-2 text-right font-semibold' }, fmtINR(m.rev)),
+                h('td', { className: 'py-2.5 px-2 text-right text-[#116D51] font-semibold' }, fmtINR(m.dalali)),
+                h('td', { className: 'py-2.5 px-2 text-right text-[#92400E]' }, fmtINR(m.kasar)),
+                h('td', { className: `py-2.5 pl-2 text-right font-extrabold ${m.profit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, fmtINR(m.profit))
+              ))
+            )
+          )
+        ),
+
+        // Commodity Profit Table
+        h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3 text-xs overflow-x-auto' },
+          h('div', { className: 'font-extrabold text-sm text-[#102620]' }, 'Commodity-Wise Profit & Margin Analysis'),
+          h('table', { className: 'w-full text-left' },
+            h('thead', { className: 'text-[10px] uppercase text-[#6E6D68] border-b border-black/10' },
+              h('tr', null, h('th', { className: 'py-2 pr-3' }, 'Commodity'), h('th', { className: 'py-2 px-2 text-right' }, 'Weight'), h('th', { className: 'py-2 px-2 text-right' }, 'Spread'), h('th', { className: 'py-2 px-2 text-right' }, 'Dalali'), h('th', { className: 'py-2 px-2 text-right' }, 'Margin %'), h('th', { className: 'py-2 px-2 text-right' }, '₹/KG'), h('th', { className: 'py-2 pl-2 text-right' }, 'Net Profit'))
+            ),
+            h('tbody', { className: 'divide-y divide-black/5' },
+              itemRows.length === 0
+                ? h('tr', null, h('td', { colSpan: 7, className: 'py-6 text-center text-[#6E6D68]' }, 'Link sales to purchase lots to view commodity profit breakdown.'))
+                : itemRows.map(it => {
+                    const mPct = it.rev > 0 ? r2((it.profit / it.rev) * 100) : 0;
+                    const pKg = it.kg > 0 ? r2(it.profit / it.kg) : 0;
+                    return h('tr', { key: it.item, className: 'hover:bg-[#EBF5F1]/60 transition-colors' },
+                      h('td', { className: 'py-2.5 pr-3 min-w-[150px]' },
+                        h('div', { className: 'font-bold text-[#141514]' }, it.item),
+                        h('div', { className: 'h-1.5 rounded-full bg-black/5 mt-1 overflow-hidden' },
+                          h('div', { className: `h-full rounded-full tp-bar-live relative ${it.profit >= 0 ? 'tp-bar-pos' : 'tp-bar-neg'}`, style: { width: `${Math.max(4, Math.round((Math.abs(it.profit) / maxItemP) * 100))}%` } })
+                        )
+                      ),
+                      h('td', { className: 'py-2.5 px-2 text-right' }, fmtKG(it.kg)),
+                      h('td', { className: 'py-2.5 px-2 text-right font-semibold' }, fmtINR(it.spread)),
+                      h('td', { className: 'py-2.5 px-2 text-right text-[#116D51]' }, fmtINR(it.dalali)),
+                      h('td', { className: 'py-2.5 px-2 text-right font-semibold' }, `${mPct}%`),
+                      h('td', { className: 'py-2.5 px-2 text-right font-semibold' }, `₹${pKg}`),
+                      h('td', { className: `py-2.5 pl-2 text-right font-extrabold ${it.profit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, fmtINR(it.profit))
+                    );
+                  })
+            )
+          )
+        ),
+
+        // Top Winning Deals & Loss Deals
+        h('div', { className: 'grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs' },
+          h('div', { className: 'tp-card border border-[#CBE5DB] rounded-2xl p-4 space-y-2' },
+            h('div', { className: 'font-extrabold text-sm text-[#116D51]' }, 'Top 5 Winning Deals'),
+            topWins.length === 0
+              ? h('div', { className: 'text-[#6E6D68] py-4 text-center' }, 'No matched deals yet.')
+              : topWins.map(s => h('div', { key: s.id, className: 'flex items-center justify-between gap-2 py-1.5 border-t border-black/5' },
+                  h('div', { className: 'min-w-0' }, h('div', { className: 'font-bold text-[#141514] truncate' }, `${s.customer} · ${s.item}`), h('div', { className: 'text-[10px] text-[#6E6D68]' }, `${fmtDate(s.date)} • ${fmtKG(s.qty)} @ ₹${s.sRate} (pur ₹${s.pRate})`)),
+                  h('span', { className: 'font-extrabold text-[#116D51] shrink-0' }, fmtINR(s.totalProfit))
+                ))
+          ),
+          h('div', { className: 'tp-card border border-[#FECACA] rounded-2xl p-4 space-y-2' },
+            h('div', { className: 'font-extrabold text-sm text-[#B42318]' }, `Loss Deals Alert (${lossDeals.length})`),
+            lossDeals.length === 0
+              ? h('div', { className: 'text-[#116D51] font-semibold py-4 text-center' }, 'No loss-making deals in this FY!')
+              : lossDeals.map(s => h('div', { key: s.id, className: 'flex items-center justify-between gap-2 py-1.5 border-t border-black/5' },
+                  h('div', { className: 'min-w-0' }, h('div', { className: 'font-bold text-[#141514] truncate' }, `${s.customer} · ${s.item}`), h('div', { className: 'text-[10px] text-[#6E6D68]' }, `${fmtDate(s.date)} • ${fmtKG(s.qty)} @ ₹${s.sRate} (pur ₹${s.pRate})`)),
+                  h('span', { className: 'font-extrabold text-[#B42318] shrink-0' }, fmtINR(s.totalProfit))
+                ))
+          )
+        )
+      );
+    })(),
     subTab === 'PARTIES' && h(PartyPLView, { data }),
     subTab === 'SALES' && h(BulkActionBar, {
       count: saleBulk.count,
@@ -3738,80 +3984,345 @@ function MonthlyTargetsCard({ targets = {}, setTargets, fy }) {
 }
 
 function DashboardView({ data, selectedFY, targets = {}, setTab, setDealsTab, openKhata, autoMatchDeals, fixZeroBrok, onQuick }) {
+  const [closed, setClosed] = useState({});
+  const toggleSec = id => setClosed(p => ({ ...p, [id]: !p[id] }));
+  const secIds = ['kpis', 'trend', 'os', 'bestCust', 'bestSup', 'itemProfit', 'itemVol', 'stock'];
+  const anyOpen = secIds.some(id => !closed[id]);
+  const toggleAll = () => {
+    const next = {};
+    secIds.forEach(id => { next[id] = anyOpen; });
+    setClosed(next);
+  };
+
+  const glassStyle = 'rounded-3xl border border-white/60 bg-white/72 backdrop-blur-xl shadow-[0_8px_32px_rgba(16,38,32,0.08)] hover:shadow-[0_14px_40px_rgba(17,109,81,0.14)] transition-all duration-300';
+  const renderSection = (id, title, subtitle, rightAction, content, badge = null) => {
+    const isClosed = Boolean(closed[id]);
+    return h(SpotlightCard, { key: id, className: `${glassStyle} overflow-hidden` },
+      h('button', {
+        type: 'button',
+        onClick: () => toggleSec(id),
+        className: 'w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/50 transition-colors'
+      },
+        h('div', { className: 'min-w-0 flex items-center gap-2.5' },
+          h('span', { className: 'w-6 h-6 rounded-lg bg-gradient-to-br from-[#102620] to-[#116D51] text-white text-[11px] font-black flex items-center justify-center shrink-0 transition-transform duration-300', style: { transform: isClosed ? 'rotate(-90deg)' : 'rotate(0deg)' } }, '▾'),
+          h('div', { className: 'min-w-0' },
+            h('div', { className: 'flex items-center gap-2' },
+              h('span', { className: 'font-extrabold text-sm text-[#102620] truncate' }, title),
+              badge && h('span', { className: 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF5F1] text-[#116D51] shrink-0' }, badge)
+            ),
+            subtitle && h('div', { className: 'text-[10px] text-[#6E6D68] font-medium truncate' }, subtitle)
+          )
+        ),
+        rightAction && h('div', { onClick: e => e.stopPropagation(), className: 'shrink-0' }, rightAction)
+      ),
+      !isClosed && h('div', { className: 'px-5 pb-5 pt-1 border-t border-black/5 tp-accordion-morph' }, content)
+    );
+  };
+
   const rev = r2((data.enrichedSales || []).reduce((a, s) => a + nn(s.baseSaleValue), 0));
   const curMonth = todayISO().slice(0, 7);
   const monthProfit = r2((data.enrichedSales || []).filter(s => !s.needsLotMap && s.date?.startsWith(curMonth)).reduce((a, s) => a + num(s.totalProfit), 0));
   const monthTarget = nn(targets[curMonth]);
   const pacePct = monthTarget > 0 ? Math.min(100, Math.round((monthProfit / monthTarget) * 100)) : 0;
-  const topDues = (data.profitIntegrity?.velocityRows || []).slice(0, 5);
+  const realized = data.profitIntegrity?.realizedCashProfit ?? data.netProfit;
+  const trapped = data.profitIntegrity?.profitTrappedInCb ?? 0;
 
-  return h('div', { className: 'space-y-5 tp-page-in' },
-    h('div', { className: 'tp-emerald-wave rounded-3xl p-6 sm:p-8 text-white shadow-xl' },
+  const { receivables, payables, totalRecv, totalPay, bestCustomers, bestSuppliers, itemsByProfit, itemsByVol, openLots } = useMemo(() => {
+    const osRecv = new Map(), osPay = new Map();
+    (data.outstanding || []).forEach(o => {
+      const k = normKey(o.party);
+      if (!k) return;
+      const target = o.kind === 'PAYABLE' ? osPay : osRecv;
+      const cur = target.get(k) || { party: o.party, amt: 0, bills: 0 };
+      cur.amt = r2(cur.amt + nn(o.pendingAmount));
+      cur.bills += 1;
+      target.set(k, cur);
+    });
+
+    const custMap = new Map(), supMap = new Map(), itemMap = new Map();
+    (data.enrichedSales || []).forEach(s => {
+      const ck = normKey(s.customer);
+      if (ck) {
+        const c = custMap.get(ck) || { party: s.customer, deals: 0, qty: 0, rev: 0, profit: 0, dalali: 0 };
+        c.deals += 1; c.qty = r2(c.qty + nn(s.qty)); c.rev = r2(c.rev + nn(s.baseSaleValue));
+        if (!s.needsLotMap) { c.profit = r2(c.profit + num(s.totalProfit)); c.dalali = r2(c.dalali + nn(s.brokerage)); }
+        custMap.set(ck, c);
+      }
+      const ik = normKey(s.item);
+      if (ik) {
+        const it = itemMap.get(ik) || { item: s.item, deals: 0, qty: 0, rev: 0, profit: 0 };
+        it.deals += 1; it.qty = r2(it.qty + nn(s.qty)); it.rev = r2(it.rev + nn(s.baseSaleValue));
+        if (!s.needsLotMap) it.profit = r2(it.profit + num(s.totalProfit));
+        itemMap.set(ik, it);
+      }
+      const sk = normKey(s.supplier);
+      if (sk && !s.needsLotMap) {
+        const sp = supMap.get(sk) || { party: s.supplier, deals: 0, qty: 0, cost: 0, profit: 0 };
+        sp.deals += 1; sp.qty = r2(sp.qty + nn(s.qty)); sp.cost = r2(sp.cost + nn(s.purBase)); sp.profit = r2(sp.profit + num(s.totalProfit));
+        supMap.set(sk, sp);
+      }
+    });
+
+    const recvList = [...osRecv.values()].sort((a, b) => b.amt - a.amt);
+    const payList = [...osPay.values()].sort((a, b) => b.amt - a.amt);
+    return {
+      receivables: recvList.slice(0, 8),
+      payables: payList.slice(0, 8),
+      totalRecv: r2(recvList.reduce((a, x) => a + x.amt, 0)),
+      totalPay: r2(payList.reduce((a, x) => a + x.amt, 0)),
+      bestCustomers: [...custMap.values()].sort((a, b) => b.profit - a.profit).slice(0, 8),
+      bestSuppliers: [...supMap.values()].sort((a, b) => b.profit - a.profit).slice(0, 8),
+      itemsByProfit: [...itemMap.values()].sort((a, b) => b.profit - a.profit).slice(0, 8),
+      itemsByVol: [...itemMap.values()].sort((a, b) => b.qty - a.qty).slice(0, 8),
+      openLots: (data.enrichedPurchases || []).filter(p => p.liveRemainingKg > 0.01).sort((a, b) => b.stockValue - a.stockValue).slice(0, 8)
+    };
+  }, [data]);
+
+  const maxItemProfit = Math.max(1, ...itemsByProfit.map(x => Math.abs(x.profit)));
+  const maxItemVol = Math.max(1, ...itemsByVol.map(x => x.qty));
+  const maxCustProfit = Math.max(1, ...bestCustomers.map(x => Math.abs(x.profit)));
+  const maxSupProfit = Math.max(1, ...bestSuppliers.map(x => Math.abs(x.profit)));
+
+  return h('div', { className: 'space-y-4 tp-page-in' },
+    // Emerald Wave Executive Hero
+    h('div', { className: 'tp-emerald-wave rounded-3xl p-6 sm:p-8 text-white shadow-2xl border border-white/15' },
       h('div', { className: 'tp-emerald-wave-sheen', 'aria-hidden': 'true' }),
-      h('div', { className: 'flex flex-wrap items-end justify-between gap-4' },
-        h('div', null,
-          h('div', { className: 'text-[11px] font-bold uppercase tracking-widest text-[#A7F3D0]' }, `FY ${selectedFY} · Net Trading Profit`),
-          h('div', { className: 'text-3xl sm:text-5xl font-black tracking-tight mt-1' }, h(Odometer, { value: data.netProfit }))
+      h('div', { className: 'flex flex-wrap items-end justify-between gap-6' },
+        h('div', { className: 'space-y-2' },
+          h('div', { className: 'flex items-center gap-2' },
+            h('span', { className: 'text-[11px] font-bold uppercase tracking-widest text-[#A7F3D0]' }, `FY ${selectedFY} · Net Trading Profit`),
+            h('button', { type: 'button', onClick: toggleAll, className: 'px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-[10px] font-bold text-white border border-white/20 transition-colors' }, anyOpen ? 'Collapse All' : 'Expand All')
+          ),
+          h('div', { className: 'text-3xl sm:text-5xl font-black tracking-tight' }, h(Odometer, { value: data.netProfit })),
+          h('div', { className: 'flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/85 font-semibold pt-1 tabular-nums' },
+            h('span', null, `Spread: ${fmtINR(data.spreadProfit)}`),
+            h('span', { className: 'text-[#6EE7B7]' }, `+ Dalali: ${fmtINR(data.totalBrokerage)}`),
+            data.totalKasar > 0 && h('span', { className: 'text-[#FDE68A]' }, `− Kasar: ${fmtINR(data.totalKasar)}`)
+          )
         ),
-        h('div', { className: 'flex flex-wrap gap-2' },
-          h(LiquidButton, { type: 'button', onClick: () => onQuick('SELL'), className: 'px-4 py-2 rounded-xl bg-white text-[#102620] text-xs font-extrabold shadow-lg' }, '+ New Sale'),
-          h('button', { type: 'button', onClick: () => onQuick('RECEIPT'), className: 'px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20' }, '+ Receipt')
+        h('div', { className: 'flex flex-col items-start sm:items-end gap-3' },
+          h('div', { className: 'flex flex-wrap gap-2 text-[11px] font-bold tabular-nums' },
+            h('span', { className: 'px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#A7F3D0]' }, `Realized: ${fmtCompact(realized)}`),
+            trapped > 0 && h('span', { className: 'px-3 py-1 rounded-full bg-[#F59E0B]/25 backdrop-blur-md border border-[#FDE68A]/35 text-[#FDE68A]' }, `Trapped CB: ${fmtCompact(trapped)}`)
+          ),
+          h('div', { className: 'flex flex-wrap gap-2' },
+            h(LiquidButton, { type: 'button', onClick: () => onQuick('SELL'), className: 'px-4 py-2 rounded-xl bg-white text-[#102620] text-xs font-extrabold shadow-lg' }, '+ New Sale'),
+            h('button', { type: 'button', onClick: () => onQuick('BUY'), className: 'px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-bold border border-white/25 transition-colors' }, '+ Purchase'),
+            h('button', { type: 'button', onClick: () => onQuick('RECEIPT'), className: 'px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-bold border border-white/25 transition-colors' }, '+ Receipt'),
+            h('button', { type: 'button', onClick: () => setTab('TALLY'), className: 'px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md text-white text-xs font-bold border border-white/20 transition-colors' }, 'Import Tally')
+          )
         )
       )
     ),
-    h('div', { className: 'grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums' },
-      h(SpotlightCard, { className: 'tp-kpi-tile tp-kpi-rev rounded-2xl p-4 border', onClick: () => { setDealsTab('SALES'); setTab('DEALS'); } },
-        h('div', { className: 'text-[10px] font-bold uppercase text-[#065F46]' }, 'Turnover'),
-        h('div', { className: 'text-xl font-extrabold text-[#102620] mt-1' }, h(Odometer, { value: rev })),
-        h('div', { className: 'text-[10px] text-[#065F46]/80 mt-0.5' }, `${data.enrichedSales.length} sales`)
-      ),
-      h(SpotlightCard, { className: 'tp-kpi-tile tp-kpi-stock rounded-2xl p-4 border', onClick: () => { setDealsTab('STOCK'); setTab('DEALS'); } },
-        h('div', { className: 'text-[10px] font-bold uppercase text-[#1E3A8A]' }, 'Godown Stock'),
-        h('div', { className: 'text-xl font-extrabold text-[#1E3A8A] mt-1' }, h(Odometer, { value: data.stockValue })),
-        h('div', { className: 'text-[10px] text-[#1E3A8A]/80 mt-0.5' }, `${data.openLotCount} open lots`)
-      ),
-      h(SpotlightCard, { className: 'tp-card rounded-2xl p-4 border border-[#E4E1D8]' },
-        h('div', { className: 'text-[10px] font-bold uppercase text-[#116D51]' }, 'Dalali Earned'),
-        h('div', { className: 'text-xl font-extrabold text-[#116D51] mt-1' }, h(Odometer, { value: data.totalBrokerage })),
-        h('div', { className: 'text-[10px] text-[#6E6D68] mt-0.5' }, `Kasar: ${fmtINR(data.totalKasar)}`)
-      ),
-      h(SpotlightCard, { className: 'tp-card rounded-2xl p-4 border border-[#E4E1D8]', onClick: () => setTab('KHATA') },
-        h('div', { className: 'text-[10px] font-bold uppercase text-[#92400E]' }, 'Trapped CB Due'),
-        h('div', { className: 'text-xl font-extrabold text-[#92400E] mt-1' }, h(Odometer, { value: data.profitIntegrity?.totalTrappedCbDue || 0 })),
-        h('div', { className: 'text-[10px] text-[#6E6D68] mt-0.5' }, 'Tap to inspect Khata')
-      )
-    ),
-    (data.unmatchedCount > 0 || (data.profitIntegrity?.zeroBrokSales?.length || 0) > 0) && h('div', { className: 'tp-card border border-[#FDE68A] bg-[#FEF3C7]/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs' },
-      h('div', { className: 'font-bold text-[#92400E]' },
-        data.unmatchedCount > 0 ? `${data.unmatchedCount} unlinked sale(s) need purchase lots.` : `${data.profitIntegrity.zeroBrokSales.length} matched sale(s) have 0% Dalali.`
+
+    // Actionable Alerts Banner
+    (data.unmatchedCount > 0 || (data.profitIntegrity?.zeroBrokSales?.length || 0) > 0) && h('div', { className: 'rounded-2xl border border-[#FDE68A]/80 bg-gradient-to-r from-[#FEF3C7]/85 to-[#FFEDD5]/75 backdrop-blur-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm' },
+      h('div', { className: 'font-bold text-[#92400E] flex items-center gap-2' },
+        h('span', { className: 'w-2 h-2 rounded-full bg-[#D97706] animate-pulse' }),
+        data.unmatchedCount > 0
+          ? `${data.unmatchedCount} unlinked sale(s) need purchase lots for accurate profit.`
+          : `${data.profitIntegrity.zeroBrokSales.length} matched sale(s) have 0% Dalali.`
       ),
       h('div', { className: 'flex gap-2' },
         data.unmatchedCount > 0 && h('button', { type: 'button', onClick: autoMatchDeals, className: `px-3 py-1.5 rounded-xl ${BTN.amber}` }, 'Auto-Link Lots'),
         (data.profitIntegrity?.zeroBrokSales?.length || 0) > 0 && h('button', { type: 'button', onClick: fixZeroBrok, className: `px-3 py-1.5 rounded-xl ${BTN.ghost}` }, 'Fix 0% Dalali')
       )
     ),
-    h('div', { className: 'grid grid-cols-1 lg:grid-cols-3 gap-4' },
-      h('div', { className: 'lg:col-span-2 tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-3' },
-        h('div', { className: 'flex items-center justify-between' },
-          h('span', { className: 'font-extrabold text-sm text-[#141514]' }, 'Monthly Profit Trend'),
-          h('span', { className: 'text-[11px] font-bold text-[#116D51]' }, monthTarget > 0 ? `Target Pace: ${pacePct}%` : 'Set target in Settings')
-        ),
-        h(MonthlyProfitChart, { sales: data.enrichedSales, height: 110 })
-      ),
-      h('div', { className: 'tp-card border border-[#E4E1D8] rounded-2xl p-5 space-y-2.5 text-xs' },
-        h('div', { className: 'font-extrabold text-sm text-[#141514]' }, 'Top Parties'),
-        topDues.length === 0
-          ? h('div', { className: 'text-[#6E6D68] py-4' }, 'Add sales to see party velocity.')
-          : topDues.map(r => h('button', {
-              key: r.customer,
-              type: 'button',
-              onClick: () => openKhata('CUSTOMER', r.customer),
-              className: 'w-full text-left py-2 border-b border-[#EFECE6] last:border-0 flex items-center justify-between gap-2 hover:text-[#116D51]'
-            },
-              h('span', { className: 'font-bold truncate' }, r.customer),
-              h('span', { className: 'font-extrabold tabular-nums shrink-0' }, fmtCompact(r.unpaidCb || r.rev))
-            ))
+
+    // 1. Collapsible KPI Tiles Grid
+    renderSection('kpis', 'Executive KPI Snapshot', 'Click any tile to jump directly to its ledger', null,
+      h('div', { className: 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 pt-2 tabular-nums' },
+        [
+          { label: 'Turnover', val: rev, sub: `${data.enrichedSales.length} sales`, cls: 'from-[#ECFDF5]/90 to-[#D1FAE5]/80 text-[#065F46]', onClick: () => { setDealsTab('SALES'); setTab('DEALS'); } },
+          { label: 'Godown Stock', val: data.stockValue, sub: `${data.openLotCount} open lots`, cls: 'from-[#EFF6FF]/90 to-[#DBEAFE]/80 text-[#1E3A8A]', onClick: () => { setDealsTab('STOCK'); setTab('DEALS'); } },
+          { label: 'Dalali Earned', val: data.totalBrokerage, sub: `Kasar: ${fmtCompact(data.totalKasar)}`, cls: 'from-[#F0FDF4]/90 to-[#BBF7D0]/70 text-[#116D51]', onClick: () => { setDealsTab('PROFIT'); setTab('DEALS'); } },
+          { label: 'Receivable (O/S)', val: totalRecv, sub: `${receivables.length} parties`, cls: 'from-[#ECFEFF]/90 to-[#CFFAFE]/80 text-[#0E7490]', onClick: () => setTab('TALLY') },
+          { label: 'Payable (O/S)', val: totalPay, sub: `${payables.length} parties`, cls: 'from-[#FFF1F2]/90 to-[#FFE4E6]/80 text-[#9F1239]', onClick: () => setTab('TALLY') },
+          { label: 'Trapped CB Due', val: data.profitIntegrity?.totalTrappedCbDue || 0, sub: 'Open CB Khata →', cls: 'from-[#FFFBEB]/90 to-[#FEF3C7]/80 text-[#92400E]', onClick: () => setTab('KHATA') }
+        ].map(k => h('button', {
+          key: k.label, type: 'button', onClick: k.onClick,
+          className: `group p-3.5 rounded-2xl bg-gradient-to-br ${k.cls} border border-white/70 text-left hover:-translate-y-1 hover:shadow-lg transition-all duration-300`
+        },
+          h('div', { className: 'text-[10px] font-bold uppercase tracking-wider opacity-80' }, k.label),
+          h('div', { className: 'text-lg font-extrabold mt-1 tracking-tight' }, h(Odometer, { value: k.val, format: fmtCompact })),
+          h('div', { className: 'text-[10px] font-semibold opacity-75 mt-1 group-hover:translate-x-0.5 transition-transform' }, `${k.sub} →`)
+        ))
       )
+    ),
+
+    // 2. Collapsible Monthly Profit Trend
+    renderSection('trend', 'Monthly Profit Trend', `This month (${curMonth}): ${fmtINR(monthProfit)}`,
+      h('span', { className: 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#EBF5F1] text-[#116D51]' },
+        monthTarget > 0 ? `Pace: ${pacePct}% of ${fmtCompact(monthTarget)}` : 'Target not set'
+      ),
+      h('div', { className: 'space-y-3 pt-2' },
+        monthTarget > 0 && h('div', { className: 'w-full h-2.5 rounded-full bg-[#EFECE6] overflow-hidden' },
+          h('div', { className: 'h-full bg-gradient-to-r from-[#065F46] via-[#116D51] to-[#10D98E] transition-all duration-700 tp-bar-live relative', style: { width: `${pacePct}%` } })
+        ),
+        h(MonthlyProfitChart, { sales: data.enrichedSales, height: 130 })
+      )
+    ),
+
+    // 3. Collapsible Outstanding Receivables & Payables
+    renderSection('os', 'Outstanding Receivables & Payables', 'Imported Tally O/S bills · Click any party to open Khata',
+      h('button', { type: 'button', onClick: () => setTab('TALLY'), className: 'text-[11px] font-bold text-[#116D51] hover:underline' }, 'View All O/S →'),
+      h('div', { className: 'grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 tabular-nums text-xs' },
+        h('div', { className: 'rounded-2xl border border-[#CBE5DB]/70 bg-white/60 overflow-hidden' },
+          h('div', { className: 'px-3.5 py-2 bg-gradient-to-r from-[#EBF5F1] to-transparent font-extrabold text-[#116D51] flex justify-between' },
+            h('span', null, 'Receivables (To Collect)'), h('span', null, fmtINR(totalRecv))
+          ),
+          h('table', { className: 'w-full text-left' },
+            h('tbody', { className: 'divide-y divide-black/5' },
+              receivables.length === 0
+                ? h('tr', null, h('td', { className: 'py-5 text-center text-[#6E6D68]' }, 'No receivable O/S imported.'))
+                : receivables.map(r => h('tr', { key: r.party, onClick: () => openKhata('CUSTOMER', r.party), className: 'cursor-pointer hover:bg-[#EBF5F1]/70 transition-colors' },
+                    h('td', { className: 'py-2 px-3.5 font-bold text-[#141514] truncate max-w-[180px]' }, r.party),
+                    h('td', { className: 'py-2 px-2 text-[#6E6D68] text-[10px]' }, `${r.bills} bill(s)`),
+                    h('td', { className: 'py-2 px-3.5 text-right font-extrabold text-[#0E7490]' }, fmtINR(r.amt))
+                  ))
+            )
+          )
+        ),
+        h('div', { className: 'rounded-2xl border border-[#FECACA]/70 bg-white/60 overflow-hidden' },
+          h('div', { className: 'px-3.5 py-2 bg-gradient-to-r from-[#FEE2E2]/80 to-transparent font-extrabold text-[#9F1239] flex justify-between' },
+            h('span', null, 'Payables (To Pay)'), h('span', null, fmtINR(totalPay))
+          ),
+          h('table', { className: 'w-full text-left' },
+            h('tbody', { className: 'divide-y divide-black/5' },
+              payables.length === 0
+                ? h('tr', null, h('td', { className: 'py-5 text-center text-[#6E6D68]' }, 'No payable O/S imported.'))
+                : payables.map(p => h('tr', { key: p.party, onClick: () => openKhata('SUPPLIER', p.party), className: 'cursor-pointer hover:bg-[#FEE2E2]/50 transition-colors' },
+                    h('td', { className: 'py-2 px-3.5 font-bold text-[#141514] truncate max-w-[180px]' }, p.party),
+                    h('td', { className: 'py-2 px-2 text-[#6E6D68] text-[10px]' }, `${p.bills} bill(s)`),
+                    h('td', { className: 'py-2 px-3.5 text-right font-extrabold text-[#9F1239]' }, fmtINR(p.amt))
+                  ))
+            )
+          )
+        )
+      ),
+      `${receivables.length + payables.length} top`
+    ),
+
+    // 4 & 5. Best Customers & Best Suppliers
+    h('div', { className: 'grid grid-cols-1 lg:grid-cols-2 gap-4' },
+      renderSection('bestCust', 'Best Customers (by Profit)', 'Click any customer to open CB Cash Khata',
+        h('button', { type: 'button', onClick: () => { setDealsTab('PARTIES'); setTab('DEALS'); }, className: 'text-[11px] font-bold text-[#116D51] hover:underline' }, 'All P&L →'),
+        h('div', { className: 'overflow-x-auto pt-1 tabular-nums text-xs' },
+          h('table', { className: 'w-full text-left' },
+            h('thead', { className: 'text-[10px] uppercase text-[#6E6D68] border-b border-black/10' },
+              h('tr', null, h('th', { className: 'py-2 pr-2' }, 'Customer'), h('th', { className: 'py-2 px-2 text-right' }, 'Turnover'), h('th', { className: 'py-2 pl-2 text-right' }, 'Net Profit'))
+            ),
+            h('tbody', { className: 'divide-y divide-black/5' },
+              bestCustomers.length === 0
+                ? h('tr', null, h('td', { colSpan: 3, className: 'py-6 text-center text-[#6E6D68]' }, 'No customer sales yet.'))
+                : bestCustomers.map(c => h('tr', { key: c.party, onClick: () => openKhata('CUSTOMER', c.party), className: 'group cursor-pointer hover:bg-[#EBF5F1]/70 transition-colors' },
+                    h('td', { className: 'py-2.5 pr-2 min-w-[140px]' },
+                      h('div', { className: 'font-bold text-[#141514] truncate' }, c.party),
+                      h('div', { className: 'h-1.5 rounded-full bg-black/5 mt-1 overflow-hidden' },
+                        h('div', { className: `h-full rounded-full tp-bar-live relative ${c.profit >= 0 ? 'tp-bar-pos' : 'tp-bar-neg'}`, style: { width: `${Math.max(4, Math.round((Math.abs(c.profit) / maxCustProfit) * 100))}%` } })
+                      )
+                    ),
+                    h('td', { className: 'py-2.5 px-2 text-right text-[#4A4945] font-semibold' }, fmtCompact(c.rev)),
+                    h('td', { className: `py-2.5 pl-2 text-right font-extrabold ${c.profit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, fmtINR(c.profit))
+                  ))
+            )
+          )
+        )
+      ),
+      renderSection('bestSup', 'Best Suppliers (by Profit)', 'Click any supplier to open CB Cash Khata',
+        h('button', { type: 'button', onClick: () => setTab('KHATA'), className: 'text-[11px] font-bold text-[#116D51] hover:underline' }, 'All Khata →'),
+        h('div', { className: 'overflow-x-auto pt-1 tabular-nums text-xs' },
+          h('table', { className: 'w-full text-left' },
+            h('thead', { className: 'text-[10px] uppercase text-[#6E6D68] border-b border-black/10' },
+              h('tr', null, h('th', { className: 'py-2 pr-2' }, 'Supplier'), h('th', { className: 'py-2 px-2 text-right' }, 'Volume'), h('th', { className: 'py-2 pl-2 text-right' }, 'Net Profit'))
+            ),
+            h('tbody', { className: 'divide-y divide-black/5' },
+              bestSuppliers.length === 0
+                ? h('tr', null, h('td', { colSpan: 3, className: 'py-6 text-center text-[#6E6D68]' }, 'Link sales to lots to rank suppliers.'))
+                : bestSuppliers.map(sp => h('tr', { key: sp.party, onClick: () => openKhata('SUPPLIER', sp.party), className: 'group cursor-pointer hover:bg-[#EBF5F1]/70 transition-colors' },
+                    h('td', { className: 'py-2.5 pr-2 min-w-[140px]' },
+                      h('div', { className: 'font-bold text-[#141514] truncate' }, sp.party),
+                      h('div', { className: 'h-1.5 rounded-full bg-black/5 mt-1 overflow-hidden' },
+                        h('div', { className: `h-full rounded-full tp-bar-live relative ${sp.profit >= 0 ? 'tp-bar-pos' : 'tp-bar-neg'}`, style: { width: `${Math.max(4, Math.round((Math.abs(sp.profit) / maxSupProfit) * 100))}%` } })
+                      )
+                    ),
+                    h('td', { className: 'py-2.5 px-2 text-right text-[#4A4945] font-semibold' }, fmtKG(sp.qty)),
+                    h('td', { className: `py-2.5 pl-2 text-right font-extrabold ${sp.profit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, fmtINR(sp.profit))
+                  ))
+            )
+          )
+        )
+      )
+    ),
+
+    // 6 & 7. Top Items by Profit & Top Items by Volume
+    h('div', { className: 'grid grid-cols-1 lg:grid-cols-2 gap-4' },
+      renderSection('itemProfit', 'Top Items by Profit', 'Ranked by net spread + Dalali − Kasar',
+        h('button', { type: 'button', onClick: () => { setDealsTab('SALES'); setTab('DEALS'); }, className: 'text-[11px] font-bold text-[#116D51] hover:underline' }, 'All Sales →'),
+        h('div', { className: 'overflow-x-auto pt-1 tabular-nums text-xs' },
+          h('table', { className: 'w-full text-left' },
+            h('thead', { className: 'text-[10px] uppercase text-[#6E6D68] border-b border-black/10' },
+              h('tr', null, h('th', { className: 'py-2 pr-2' }, 'Commodity'), h('th', { className: 'py-2 px-2 text-right' }, 'Deals'), h('th', { className: 'py-2 pl-2 text-right' }, 'Profit'))
+            ),
+            h('tbody', { className: 'divide-y divide-black/5' },
+              itemsByProfit.map(it => h('tr', { key: it.item, onClick: () => { setDealsTab('SALES'); setTab('DEALS'); }, className: 'group cursor-pointer hover:bg-[#EBF5F1]/70 transition-colors' },
+                h('td', { className: 'py-2.5 pr-2 min-w-[140px]' },
+                  h('div', { className: 'font-bold text-[#141514] truncate' }, it.item),
+                  h('div', { className: 'h-1.5 rounded-full bg-black/5 mt-1 overflow-hidden' },
+                    h('div', { className: `h-full rounded-full tp-bar-live relative ${it.profit >= 0 ? 'tp-bar-pos' : 'tp-bar-neg'}`, style: { width: `${Math.max(4, Math.round((Math.abs(it.profit) / maxItemProfit) * 100))}%` } })
+                  )
+                ),
+                h('td', { className: 'py-2.5 px-2 text-right text-[#4A4945] font-semibold' }, it.deals),
+                h('td', { className: `py-2.5 pl-2 text-right font-extrabold ${it.profit >= 0 ? 'text-[#116D51]' : 'text-[#B42318]'}` }, fmtINR(it.profit))
+              ))
+            )
+          )
+        )
+      ),
+      renderSection('itemVol', 'Top Items by Volume (KG)', 'Ranked by total dispatched weight',
+        h('button', { type: 'button', onClick: () => { setDealsTab('STOCK'); setTab('DEALS'); }, className: 'text-[11px] font-bold text-[#116D51] hover:underline' }, 'Stock →'),
+        h('div', { className: 'overflow-x-auto pt-1 tabular-nums text-xs' },
+          h('table', { className: 'w-full text-left' },
+            h('thead', { className: 'text-[10px] uppercase text-[#6E6D68] border-b border-black/10' },
+              h('tr', null, h('th', { className: 'py-2 pr-2' }, 'Commodity'), h('th', { className: 'py-2 px-2 text-right' }, 'Turnover'), h('th', { className: 'py-2 pl-2 text-right' }, 'Weight'))
+            ),
+            h('tbody', { className: 'divide-y divide-black/5' },
+              itemsByVol.map(it => h('tr', { key: it.item, onClick: () => { setDealsTab('STOCK'); setTab('DEALS'); }, className: 'group cursor-pointer hover:bg-[#EFF6FF]/70 transition-colors' },
+                h('td', { className: 'py-2.5 pr-2 min-w-[140px]' },
+                  h('div', { className: 'font-bold text-[#141514] truncate' }, it.item),
+                  h('div', { className: 'h-1.5 rounded-full bg-black/5 mt-1 overflow-hidden' },
+                    h('div', { className: 'h-full rounded-full bg-gradient-to-r from-[#1E3A8A] via-[#2563EB] to-[#38BDF8] tp-bar-live relative', style: { width: `${Math.max(4, Math.round((it.qty / maxItemVol) * 100))}%` } })
+                  )
+                ),
+                h('td', { className: 'py-2.5 px-2 text-right text-[#4A4945] font-semibold' }, fmtCompact(it.rev)),
+                h('td', { className: 'py-2.5 pl-2 text-right font-extrabold text-[#1E3A8A]' }, fmtKG(it.qty))
+              ))
+            )
+          )
+        )
+      )
+    ),
+
+    // 8. Collapsible Open Godown Stock Table
+    openLots.length > 0 && renderSection('stock', 'Open Godown Stock Lots', 'Remaining inventory valued at landed rate',
+      h('button', { type: 'button', onClick: () => { setDealsTab('STOCK'); setTab('DEALS'); }, className: 'text-[11px] font-bold text-[#116D51] hover:underline' }, `All ${data.openLotCount} Lots →`),
+      h('div', { className: 'overflow-x-auto pt-1 tabular-nums text-xs' },
+        h('table', { className: 'w-full text-left' },
+          h('thead', { className: 'text-[10px] uppercase text-[#6E6D68] border-b border-black/10' },
+            h('tr', null, h('th', { className: 'py-2 pr-2' }, 'Item / Lot'), h('th', { className: 'py-2 px-2' }, 'Supplier'), h('th', { className: 'py-2 px-2 text-right' }, 'Left (KG)'), h('th', { className: 'py-2 px-2 text-right' }, 'Rate'), h('th', { className: 'py-2 pl-2 text-right' }, 'Value'))
+          ),
+          h('tbody', { className: 'divide-y divide-black/5' },
+            openLots.map(p => h('tr', { key: p.id, onClick: () => { setDealsTab('STOCK'); setTab('DEALS'); }, className: 'cursor-pointer hover:bg-[#EBF5F1]/70 transition-colors' },
+              h('td', { className: 'py-2 pr-2 font-bold text-[#141514]' }, formatItemWithLot(p.item, p.lotName)),
+              h('td', { className: 'py-2 px-2 text-[#57554E] truncate max-w-[160px]' }, p.supplier),
+              h('td', { className: 'py-2 px-2 text-right font-bold text-[#102620]' }, fmtKG(p.liveRemainingKg)),
+              h('td', { className: 'py-2 px-2 text-right text-[#116D51] font-semibold' }, `₹${p.rate}`),
+              h('td', { className: 'py-2 pl-2 text-right font-extrabold text-[#102620]' }, fmtINR(p.stockValue))
+            ))
+          )
+        )
+      ),
+      `${data.openLotCount} open`
     )
   );
 }
@@ -3993,6 +4504,15 @@ function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [fontMenuOpen, setFontMenuOpen] = useState(false);
+  const [fontPx, setFontPx] = useState(() => {
+    try { const v = parseInt(localStorage.getItem('tp_font_px_v1') || '16', 10); return FONT_PX_STEPS.includes(v) ? v : 16; } catch (_) { return 16; }
+  });
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${fontPx}px`;
+    try { localStorage.setItem('tp_font_px_v1', String(fontPx)); } catch (_) {}
+  }, [fontPx]);
   const [toasts, setToasts] = useState([]), toastSeq = useRef(0);
   const [soundOn, setSoundOn] = useState(() => { try { return localStorage.getItem(TP_CONFIG.SOUND_KEY) !== '0'; } catch (_) { return true; } });
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem('tp_theme_v1') || 'light'; } catch (_) { return 'light'; } });
@@ -4551,6 +5071,7 @@ function App() {
       else if (e.altKey && e.key.toLowerCase() === 'n') { e.preventDefault(); setQuickMode('SELL'); setEditSale(null); setEditPurchase(null); setQuickOpen(true); }
       else if (e.altKey && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       else if (e.altKey && e.key.toLowerCase() === 'z' && e.shiftKey) { e.preventDefault(); redo(); }
+      else if (e.key === '?' && !/^(INPUT|TEXTAREA|SELECT)$/i.test(e.target?.tagName || '')) { e.preventDefault(); setShortcutsOpen(o => !o); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -5235,7 +5756,26 @@ function App() {
           })
         ),
         h('div', { className: 'flex items-center gap-2' },
-          h('button', { type: 'button', onClick: () => setCmdOpen(true), title: 'Search (Ctrl+K)', 'aria-label': 'Open search palette', className: `p-2 rounded-xl ${BTN.ghost}` }, h(Search, { className: 'w-3.5 h-3.5' })),
+          h('button', { type: 'button', onClick: () => setCmdOpen(true), title: 'Search (Ctrl+K)', 'aria-label': 'Open global search', className: `p-2 rounded-xl ${BTN.ghost}` }, h(Search, { className: 'w-3.5 h-3.5' })),
+          h('div', { className: 'relative' },
+            h('button', { type: 'button', onClick: () => { setFontMenuOpen(v => !v); setActionsMenuOpen(false); }, title: 'Font size', 'aria-label': 'Adjust font size', className: `px-2.5 py-2 rounded-xl text-xs font-extrabold ${BTN.ghost}` }, 'Aa'),
+            fontMenuOpen && h('div', { className: 'absolute right-0 mt-2 w-72 z-50 bg-white border border-[#E4E1D8] rounded-2xl p-2 shadow-2xl tp-modal-spring' },
+              h(FontSizeSlider, { fontPx, onChange: setFontPx })
+            )
+          ),
+          h('div', { className: 'relative' },
+            h('button', { type: 'button', onClick: () => { setActionsMenuOpen(v => !v); setFontMenuOpen(false); }, title: 'Quick Actions', 'aria-label': 'Quick actions', className: `px-2.5 py-2 rounded-xl text-xs font-bold ${BTN.ghost}` }, '⚡'),
+            actionsMenuOpen && h('div', { className: 'absolute right-0 mt-2 w-52 z-50 bg-white border border-[#E4E1D8] rounded-2xl overflow-hidden shadow-2xl divide-y divide-[#F2EFE9] text-xs tp-modal-spring' },
+              [
+                { label: '+ New Sale', run: () => openQuick('SELL') },
+                { label: '+ New Purchase Lot', run: () => openQuick('BUY') },
+                { label: '+ Receipt / Payment', run: () => openQuick('RECEIPT') },
+                { label: '+ Add Expense', run: () => openQuick('EXPENSE') },
+                { label: 'Import Tally XML', run: () => setTab('TALLY') },
+                { label: 'Auto-Link Lots', run: () => autoMatchDeals() }
+              ].map(a => h('button', { key: a.label, type: 'button', onClick: () => { setActionsMenuOpen(false); a.run(); }, className: 'w-full text-left px-3.5 py-2.5 font-semibold text-[#141514] hover:bg-[#EBF5F1]' }, a.label))
+            )
+          ),
           h('button', { type: 'button', onClick: () => setShortcutsOpen(true), title: 'Keyboard Shortcuts (?)', 'aria-label': 'Keyboard shortcuts', className: `px-2.5 py-2 rounded-xl text-xs font-extrabold ${BTN.ghost}` }, '?'),
           h('button', { type: 'button', onClick: toggleTheme, title: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Night Mode', 'aria-label': 'Toggle Dark Mode', className: `p-2 rounded-xl ${BTN.ghost}` }, theme === 'dark' ? h(Sun, { className: 'w-3.5 h-3.5' }) : h(Moon, { className: 'w-3.5 h-3.5' })),
           h('button', { type: 'button', onClick: () => { const nx = !soundOn; setSoundOn(nx); try { localStorage.setItem(TP_CONFIG.SOUND_KEY, nx ? '1' : '0'); } catch (_) {} }, title: 'Toggle Sound', className: `p-2 rounded-xl ${BTN.ghost}` }, soundOn ? h(Volume2, { className: 'w-3.5 h-3.5' }) : h(VolumeX, { className: 'w-3.5 h-3.5' })),
